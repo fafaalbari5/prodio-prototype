@@ -79,19 +79,6 @@ export async function getContractSnapshot(
     })
   );
 
-  const comments = await Promise.all(
-    contract.comments.map(async (c) => {
-      const voiceNoteUrl = c.voiceNoteKey
-        ? await presignGetObject({ key: c.voiceNoteKey, expiresInSec: 1800 })
-        : null;
-      return {
-        ...c,
-        voiceNoteKey: undefined,
-        voiceNoteUrl,
-      };
-    })
-  );
-
   return {
     id: contract.id,
     title: contract.title,
