@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { pauseOtherMediaElements } from "@/modules/media/utils/media-exclusivity";
 import type {
   AnnotationShape,
   AssetCategory,
@@ -529,7 +530,10 @@ export function MultiFormatReviewer({
               ref={mediaRef as React.RefObject<HTMLVideoElement>}
               src={version.previewUrl}
               playsInline
-              onPlay={() => setIsPlaying(true)}
+              onPlay={(e) => {
+                pauseOtherMediaElements(e.currentTarget);
+                setIsPlaying(true);
+              }}
               onPause={() => setIsPlaying(false)}
               onTimeUpdate={(e) => {
                 const t = e.currentTarget.currentTime;
@@ -578,7 +582,10 @@ export function MultiFormatReviewer({
           <audio
             ref={mediaRef as React.RefObject<HTMLAudioElement>}
             src={version.previewUrl}
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e) => {
+              pauseOtherMediaElements(e.currentTarget);
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onTimeUpdate={(e) => {
               const t = e.currentTarget.currentTime;

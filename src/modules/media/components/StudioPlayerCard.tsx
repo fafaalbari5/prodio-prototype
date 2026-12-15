@@ -2,6 +2,7 @@
 
 import { useImperativeHandle, useRef, useState } from "react";
 import { formatTimecode } from "@/modules/media/components/MultiFormatReviewer";
+import { pauseOtherMediaElements } from "@/modules/media/utils/media-exclusivity";
 
 export type StudioPlayerHandle = {
   getCurrentTime: () => number;
@@ -133,7 +134,10 @@ export function StudioPlayerCard({
             src={src}
             playsInline
             preload="metadata"
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e) => {
+              pauseOtherMediaElements(e.currentTarget);
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
@@ -146,7 +150,10 @@ export function StudioPlayerCard({
             ref={mediaRef as React.RefObject<HTMLAudioElement>}
             src={src}
             preload="metadata"
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e) => {
+              pauseOtherMediaElements(e.currentTarget);
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}

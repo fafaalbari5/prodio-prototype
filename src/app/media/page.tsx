@@ -7,6 +7,7 @@ import {
   MultiFormatReviewer,
 } from "@/modules/media/components/MultiFormatReviewer";
 import { VersionComparisonPlayer } from "@/modules/media/components/VersionComparisonPlayer";
+import { pauseOtherMediaElements } from "@/modules/media/utils/media-exclusivity";
 import type {
   AnnotationShape,
   AssetCategory,
@@ -1004,7 +1005,12 @@ export default function Modul1MediaWorkspacePage() {
                   {/* Preview Voice Note yang baru direkam (ala WhatsApp) */}
                   {voiceNotePreviewUrl && (
                     <div className="flex items-center gap-2 rounded border border-emerald-500/40 bg-emerald-950/30 px-2 py-1.5">
-                      <audio controls src={voiceNotePreviewUrl} className="h-7 flex-1" />
+                      <audio
+                        controls
+                        src={voiceNotePreviewUrl}
+                        onPlay={(e) => pauseOtherMediaElements(e.currentTarget)}
+                        className="h-7 flex-1"
+                      />
                       <button
                         type="button"
                         onClick={clearVoiceNote}
@@ -1137,7 +1143,12 @@ export default function Modul1MediaWorkspacePage() {
                           onClick={(e) => e.stopPropagation()}
                           className="mt-2 rounded bg-zinc-900/90 p-1"
                         >
-                          <audio controls src={c.voiceNoteUrl} className="h-7 w-full" />
+                          <audio
+                            controls
+                            src={c.voiceNoteUrl}
+                            onPlay={(e) => pauseOtherMediaElements(e.currentTarget)}
+                            className="h-7 w-full"
+                          />
                         </div>
                       )}
                     </button>
