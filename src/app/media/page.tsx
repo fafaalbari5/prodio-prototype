@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type AnnotationTool,
   formatTimecode,
@@ -49,6 +49,15 @@ export default function Modul1MediaWorkspacePage() {
     pause?: boolean;
     nonce: number;
   } | null>(null);
+
+  // Voice Note state (max 30s ala WhatsApp)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+  const [voiceNoteBlob, setVoiceNoteBlob] = useState<Blob | null>(null);
+  const [voiceNotePreviewUrl, setVoiceNotePreviewUrl] = useState<string | null>(null);
+  const [voiceNoteDuration, setVoiceNoteDuration] = useState(0);
 
   // Feedback / Busy
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -229,9 +238,70 @@ export default function Modul1MediaWorkspacePage() {
     });
   };
 
+  const clearVoiceNote = () => {
+    if (voiceNotePreviewUrl) {
+      URL.revokeObjectURL(voiceNotePreviewUrl);
+    }
+    setVoiceNoteBlob(null);
+    setVoiceNotePreviewUrl(null);
+    setVoiceNoteDuration(0);
+  };
+
+  const stopVoiceRecording = () => {
+    if (voiceTimerRef.current) {
+      clearInterval(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecordingVoice(false);
+  };
+
+  const startVoiceRecording = async () => {
+    setBanner(null);
+    clearVoiceNote();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      let elapsed = 0;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        setVoiceNoteBlob(blob);
+        setVoiceNotePreviewUrl(URL.createObjectURL(blob));
+        setVoiceNoteDuration(Math.max(1, elapsed));
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecordingVoice(true);
+      setRecordingSec(0);
+
+      voiceTimerRef.current = setInterval(() => {
+        elapsed += 1;
+        setRecordingSec(elapsed);
+        if (elapsed >= 30) {
+          stopVoiceRecording();
+        }
+      }, 1000);
+    } catch {
+      setBanner({
+        type: "error",
+        text: "Izin mikrofon ditolak atau perangkat audio tidak tersedia.",
+      });
+    }
+  };
+
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!viewingVersion || !commentBody.trim() || !snapshot) return;
+    if (!viewingVersion || (!commentBody.trim() && !voiceNoteBlob) || !snapshot) return;
     setBusyAction("comment");
     setBanner(null);
 
@@ -255,6 +325,30 @@ export default function Modul1MediaWorkspacePage() {
         : null;
 
     try {
+      let uploadedVoiceKey: string | null = null;
+      if (voiceNoteBlob) {
+        const presignVoice = await apiCall<{ voiceNoteKey: string; putUrl: string }>(
+          `/api/media/contracts/${CONTRACT_ID}`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              action: "request-voice-note-upload",
+              contentType: voiceNoteBlob.type || "audio/webm",
+            }),
+          }
+        );
+
+        const putRes = await fetch(presignVoice.putUrl, {
+          method: "PUT",
+          headers: { "Content-Type": voiceNoteBlob.type || "audio/webm" },
+          body: voiceNoteBlob,
+        });
+        if (!putRes.ok) {
+          throw new Error(`Upload voice note ke R2 gagal (HTTP ${putRes.status}).`);
+        }
+        uploadedVoiceKey = presignVoice.voiceNoteKey;
+      }
+
       const updated = await apiCall<ContractSnapshot>(`/api/media/contracts/${CONTRACT_ID}`, {
         method: "POST",
         body: JSON.stringify({
@@ -266,6 +360,8 @@ export default function Modul1MediaWorkspacePage() {
           posX: snapshot.category === "AUDIO" ? null : anchorPt?.x ?? null,
           posY: snapshot.category === "AUDIO" ? null : anchorPt?.y ?? null,
           annotations: snapshot.category === "AUDIO" ? [] : pendingAnnotations,
+          voiceNoteKey: uploadedVoiceKey,
+          voiceNoteDurationSec: uploadedVoiceKey ? voiceNoteDuration : null,
         }),
       });
       setSnapshot(updated);
@@ -274,6 +370,7 @@ export default function Modul1MediaWorkspacePage() {
       setRedoStack([]);
       setPendingRange(null);
       setIsDrawingActive(false);
+      clearVoiceNote();
     } catch (err) {
       setBanner({
         type: "error",
@@ -904,44 +1001,91 @@ export default function Modul1MediaWorkspacePage() {
                     </div>
                   )}
 
-                  {/* Bottom Bar ala Frame.io: Tombol "Draw an annotation" + Kirim */}
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    {snapshot.category !== "AUDIO" ? (
+                  {/* Preview Voice Note yang baru direkam (ala WhatsApp) */}
+                  {voiceNotePreviewUrl && (
+                    <div className="flex items-center gap-2 rounded border border-emerald-500/40 bg-emerald-950/30 px-2 py-1.5">
+                      <audio controls src={voiceNotePreviewUrl} className="h-7 flex-1" />
                       <button
                         type="button"
-                        onClick={() => setIsDrawingActive((v) => !v)}
-                        title="Draw an annotation"
-                        className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                          isDrawingActive
-                            ? "bg-amber-500 text-zinc-950"
-                            : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-                        }`}
+                        onClick={clearVoiceNote}
+                        title="Hapus voice note"
+                        className="rounded px-1.5 py-0.5 text-xs text-red-300 hover:bg-red-950/60"
                       >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          className="h-3.5 w-3.5"
-                        >
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                        </svg>
-                        <span>
-                          {pendingAnnotations.length > 0
-                            ? `${pendingAnnotations.length} Anotasi`
-                            : isDrawingActive
-                            ? "Selesai Gambar"
-                            : "Draw Annotation"}
-                        </span>
+                        ×
                       </button>
-                    ) : (
-                      <span />
-                    )}
+                    </div>
+                  )}
+
+                  {/* Bottom Bar ala Frame.io: Tombol Draw + Rekam Voice Note + Kirim */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center gap-1.5">
+                      {snapshot.category !== "AUDIO" && (
+                        <button
+                          type="button"
+                          onClick={() => setIsDrawingActive((v) => !v)}
+                          title="Draw an annotation"
+                          className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                            isDrawingActive
+                              ? "bg-amber-500 text-zinc-950"
+                              : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                          }`}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            className="h-3.5 w-3.5"
+                          >
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                          </svg>
+                          <span>
+                            {pendingAnnotations.length > 0
+                              ? `${pendingAnnotations.length} Anotasi`
+                              : isDrawingActive
+                              ? "Selesai"
+                              : "Draw"}
+                          </span>
+                        </button>
+                      )}
+
+                      {/* Tombol Rekam Voice Note (maks 30 dtk) */}
+                      {isRecordingVoice ? (
+                        <button
+                          type="button"
+                          onClick={stopVoiceRecording}
+                          className="inline-flex items-center gap-1.5 rounded bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-500"
+                        >
+                          <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                          <span>Stop ({formatTimecode(recordingSec)}/00:30)</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void startVoiceRecording()}
+                          title="Rekam catatan suara (maks 30 detik)"
+                          className="inline-flex items-center gap-1 rounded bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-300 hover:bg-zinc-700"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            className="h-3.5 w-3.5"
+                          >
+                            <rect x="9" y="2" width="6" height="11" rx="3" />
+                            <path d="M5 10v1a7 7 0 0 0 14 0v-1" />
+                            <line x1="12" y1="18" x2="12" y2="22" />
+                          </svg>
+                          <span>Voice</span>
+                        </button>
+                      )}
+                    </div>
 
                     <button
                       type="submit"
-                      disabled={!commentBody.trim() || busyAction !== null}
+                      disabled={(!commentBody.trim() && !voiceNoteBlob) || isRecordingVoice || busyAction !== null}
                       className="rounded bg-amber-500 px-3.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
                     >
                       Kirim
@@ -988,6 +1132,14 @@ export default function Modul1MediaWorkspacePage() {
                         </span>
                       </div>
                       <p className="text-sm text-zinc-200">{c.body}</p>
+                      {c.voiceNoteUrl && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-2 rounded bg-zinc-900/90 p-1"
+                        >
+                          <audio controls src={c.voiceNoteUrl} className="h-7 w-full" />
+                        </div>
+                      )}
                     </button>
                   ))
                 )}

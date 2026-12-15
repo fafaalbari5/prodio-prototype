@@ -58,6 +58,19 @@ export async function getContractSnapshot(
       .map((v) => sanitizeVersionForRole(v, role))
   );
 
+  const comments = await Promise.all(
+    contract.comments.map(async (c) => {
+      const voiceNoteUrl = c.voiceNoteKey
+        ? await presignGetObject({ key: c.voiceNoteKey, expiresInSec: 1800 })
+        : null;
+      return {
+        ...c,
+        voiceNoteKey: undefined,
+        voiceNoteUrl,
+      };
+    })
+  );
+
   return {
     id: contract.id,
     title: contract.title,
@@ -72,7 +85,7 @@ export async function getContractSnapshot(
     activeVersionId: contract.activeVersionId,
     versions,
     rounds: contract.rounds,
-    comments: contract.comments,
+    comments,
   };
 }
 
@@ -186,6 +199,27 @@ export async function confirmAndWatermarkVersion(params: {
   return getContractSnapshot(params.contractId, params.role);
 }
 
+export async function requestVoiceNoteUpload(params: {
+  contractId: string;
+  role: UserRole;
+  contentType: string;
+}): Promise<{ voiceNoteKey: string; putUrl: string }> {
+  const contract = await getOrCreateContract(params.contractId);
+  if (contract.status !== "IN_REVIEW") {
+    throw new Error("Voice note hanya dapat diunggah saat status IN_REVIEW.");
+  }
+  const safeType = params.contentType.startsWith("audio/")
+    ? params.contentType
+    : "audio/webm";
+  const voiceNoteKey = `media/voice-notes/${params.contractId}/${Date.now()}_${randomUUID().slice(0, 6)}.webm`;
+  const putUrl = await presignPutObject({
+    key: voiceNoteKey,
+    contentType: safeType,
+    expiresInSec: 300,
+  });
+  return { voiceNoteKey, putUrl };
+}
+
 export async function addReviewComment(params: {
   contractId: string;
   role: UserRole;
@@ -196,11 +230,18 @@ export async function addReviewComment(params: {
   posX?: number | null;
   posY?: number | null;
   annotations?: AnnotationShape[];
+  voiceNoteKey?: string | null;
+  voiceNoteDurationSec?: number | null;
 }): Promise<ContractSnapshot> {
   const trimmed = params.body.trim();
-  if (!trimmed) {
-    throw new Error("Isi komentar tidak boleh kosong.");
+  const hasVoiceNote = Boolean(params.voiceNoteKey);
+  if (!trimmed && !hasVoiceNote) {
+    throw new Error("Isi komentar atau voice note tidak boleh kosong.");
   }
+
+  const finalBody =
+    trimmed ||
+    `Catatan Suara (${Math.max(1, Math.round(params.voiceNoteDurationSec ?? 0))} dtk)`;
 
   const startSec = params.timestampSec ?? null;
   let endSec = params.endTimestampSec ?? null;
@@ -239,12 +280,14 @@ export async function addReviewComment(params: {
       versionId: params.versionId,
       roundNumber: c.currentRoundNumber,
       authorRole: params.role,
-      body: trimmed,
+      body: finalBody,
       timestampSec: startSec,
       endTimestampSec: endSec,
       posX: params.posX ?? firstPt?.x ?? null,
       posY: params.posY ?? firstPt?.y ?? null,
       annotations: list,
+      voiceNoteKey: params.voiceNoteKey ?? null,
+      voiceNoteDurationSec: params.voiceNoteDurationSec ?? null,
       locked: false,
       createdAt: new Date().toISOString(),
     });

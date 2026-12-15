@@ -5,6 +5,7 @@ import {
   confirmAndWatermarkVersion,
   getContractSnapshot,
   requestOriginalUpload,
+  requestVoiceNoteUpload,
   respondChangeOrder,
   simulateCommerceAction,
   submitRevisionRound,
@@ -53,6 +54,8 @@ export async function POST(
       posX?: number | null;
       posY?: number | null;
       annotations?: AnnotationShape[];
+      voiceNoteKey?: string | null;
+      voiceNoteDurationSec?: number | null;
       accept?: boolean;
       category?: AssetCategory;
     };
@@ -81,20 +84,34 @@ export async function POST(
         return NextResponse.json(snapshot);
       }
 
+      case "request-voice-note-upload": {
+        const res = await requestVoiceNoteUpload({
+          contractId,
+          role,
+          contentType: body.contentType ?? "audio/webm",
+        });
+        return NextResponse.json(res);
+      }
+
       case "add-comment": {
-        if (!body.versionId || !body.body) {
-          return NextResponse.json({ error: "versionId dan body wajib diisi." }, { status: 400 });
+        if (!body.versionId || (!body.body?.trim() && !body.voiceNoteKey)) {
+          return NextResponse.json(
+            { error: "versionId dan isi komentar atau voice note wajib diisi." },
+            { status: 400 }
+          );
         }
         const snapshot = await addReviewComment({
           contractId,
           role,
           versionId: body.versionId,
-          body: body.body,
+          body: body.body ?? "",
           timestampSec: body.timestampSec ?? null,
           endTimestampSec: body.endTimestampSec ?? null,
           posX: body.posX ?? null,
           posY: body.posY ?? null,
           annotations: body.annotations ?? [],
+          voiceNoteKey: body.voiceNoteKey ?? null,
+          voiceNoteDurationSec: body.voiceNoteDurationSec ?? null,
         });
         return NextResponse.json(snapshot);
       }
