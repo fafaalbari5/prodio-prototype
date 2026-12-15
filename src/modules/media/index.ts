@@ -4,8 +4,10 @@ import {
   getOrCreateContract,
   resetContractStore,
   updateContract,
+  mutateAllContracts,
 } from "@/modules/media/adapters/commerce-stub.adapter";
 import {
+  deleteObjects,
   headObjectSize,
   presignGetObject,
   presignPutObject,
@@ -58,6 +60,25 @@ export async function getContractSnapshot(
       .map((v) => sanitizeVersionForRole(v, role))
   );
 
+  // EDITOR & PM hanya melihat komentar yang sudah dikunci (Submit Revisi) oleh CLIENT
+  const visibleComments =
+    role === "CLIENT"
+      ? contract.comments
+      : contract.comments.filter((c) => c.locked);
+
+  const comments = await Promise.all(
+    visibleComments.map(async (c) => {
+      const voiceNoteUrl = c.voiceNoteKey
+        ? await presignGetObject({ key: c.voiceNoteKey, expiresInSec: 1800 })
+        : null;
+      return {
+        ...c,
+        voiceNoteKey: undefined,
+        voiceNoteUrl,
+      };
+    })
+  );
+
   return {
     id: contract.id,
     title: contract.title,
@@ -72,7 +93,7 @@ export async function getContractSnapshot(
     activeVersionId: contract.activeVersionId,
     versions,
     rounds: contract.rounds,
-    comments: contract.comments,
+    comments,
   };
 }
 
@@ -228,10 +249,10 @@ export async function addReviewComment(params: {
       first?.type === "freehand"
         ? first.points[0] ?? null
         : first?.type === "arrow" || first?.type === "line"
-        ? { x: first.x1, y: first.y1 }
-        : first
-        ? { x: first.x, y: first.y }
-        : null;
+          ? { x: first.x1, y: first.y1 }
+          : first
+            ? { x: first.x, y: first.y }
+            : null;
 
     c.comments.push({
       id: `cmt_${randomUUID().slice(0, 8)}`,
@@ -249,6 +270,37 @@ export async function addReviewComment(params: {
       createdAt: new Date().toISOString(),
     });
   });
+
+  return getContractSnapshot(params.contractId, params.role);
+}
+
+export async function deleteReviewComment(params: {
+  contractId: string;
+  role: UserRole;
+  commentId: string;
+}): Promise<ContractSnapshot> {
+  assertRole(params.role, ["CLIENT"]);
+
+  let voiceKeyToDelete: string | null = null;
+  await updateContract(params.contractId, (c) => {
+    if (c.status !== "IN_REVIEW") {
+      throw new Error("Komentar hanya dapat dihapus saat fase IN_REVIEW.");
+    }
+    const idx = c.comments.findIndex((item) => item.id === params.commentId);
+    if (idx === -1) {
+      throw new Error("Komentar tidak ditemukan.");
+    }
+    const target = c.comments[idx];
+    if (target.locked) {
+      throw new Error("Komentar yang sudah disubmit tidak dapat dihapus.");
+    }
+    voiceKeyToDelete = target.voiceNoteKey ?? null;
+    c.comments.splice(idx, 1);
+  });
+
+  if (voiceKeyToDelete) {
+    await deleteObjects(voiceKeyToDelete).catch(() => undefined);
+  }
 
   return getContractSnapshot(params.contractId, params.role);
 }
@@ -340,6 +392,12 @@ export async function approveFinalVersion(params: {
     versions: contract.versions,
   });
 
+  // verifikasi file zip
+  const zipSize = await headObjectSize(zipKey);
+  if (zipSize <= 0) {
+    throw new Error("File ZIP kosong atau belum selesai diunggah.");
+  }
+
   await updateContract(params.contractId, (c) => {
     for (const v of c.versions) {
       if (v.id === c.activeVersionId) {
@@ -349,6 +407,17 @@ export async function approveFinalVersion(params: {
     c.zipArchiveKey = zipKey;
     c.status = c.finalInvoicePaid ? "COMPLETED" : "APPROVED";
   });
+
+  //
+  const originalKeyToPrune = contract.versions
+    .filter((v) => v.status !== "UPLOADING" && v.status !== "FAILED")
+    .map((v) => v.originalKey);
+
+  try {
+    await deleteObjects(originalKeyToPrune);
+  } catch (error) {
+    console.log("Error Deleting Original", error);
+  }
 
   return getContractSnapshot(params.contractId, params.role);
 }
@@ -389,3 +458,38 @@ export async function simulateCommerceAction(params: {
   return getContractSnapshot(params.contractId, params.role);
 }
 
+export async function cleanupOrphanUploads(maxAgeHours = 2): Promise<{
+  deletedKeys: string[];
+}> {
+  const cutoffMs = Date.now() - maxAgeHours * 60 * 60 * 1000;
+  const keysToDelete: string[] = [];
+
+  await mutateAllContracts((store) => {
+    for (const contract of Object.values(store)) {
+      const keptVersions = [];
+
+      for (const v of contract.versions) {
+        const createdAtMs = Date.parse(v.createdAt);
+        const isStuckUploading = v.status === "UPLOADING" && createdAtMs < cutoffMs;
+        const isFailed = v.status === "FAILED";
+
+        if (isStuckUploading || isFailed) {
+          keysToDelete.push(v.originalKey);
+          if (v.previewKey) keysToDelete.push(v.previewKey);
+        } else {
+          keptVersions.push(v);
+        }
+      }
+
+      contract.versions = keptVersions;
+    }
+  });
+
+  if (keysToDelete.length > 0) {
+    await deleteObjects(keysToDelete).catch((err) => {
+      console.error("Gagal menghapus orphan keys di R2:", err);
+    });
+  }
+
+  return { deletedKeys: keysToDelete };
+}

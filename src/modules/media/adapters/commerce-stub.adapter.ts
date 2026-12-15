@@ -68,6 +68,14 @@ export async function resetContractStore(
   return store[contractId];
 }
 
+export async function mutateAllContracts(
+  mutator: (contracts: Record<string, ContractState>) => Promise<void> | void
+): Promise<void> {
+  const store = await readStore();
+  await mutator(store);
+  await writeStore(store);
+}
+
 /**
  * Seam ke Modul 2 (Commerce): nantinya diganti Prisma + Midtrans Service.
  */

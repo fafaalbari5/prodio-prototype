@@ -66,6 +66,9 @@ export type ReviewComment = {
   posX: number | null;            // VIDEO & IMAGE (0..100%)
   posY: number | null;            // VIDEO & IMAGE (0..100%)
   annotations: AnnotationShape[];
+  voiceNoteKey?: string | null;
+  voiceNoteUrl?: string | null;
+  voiceNoteDurationSec?: number | null;
   locked: boolean;
   createdAt: string;
 };

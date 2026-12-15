@@ -127,6 +127,7 @@ export default function Modul1MediaWorkspacePage() {
 
   const canAnnotate = Boolean(
     snapshot &&
+      role === "CLIENT" &&
       snapshot.status === "IN_REVIEW" &&
       isViewingActive &&
       !snapshot.changeOrderPending
@@ -278,6 +279,25 @@ export default function Modul1MediaWorkspacePage() {
       setBanner({
         type: "error",
         text: err instanceof Error ? err.message : "Gagal menambah komentar.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    setBusyAction("delete-comment");
+    setBanner(null);
+    try {
+      const updated = await apiCall<ContractSnapshot>(`/api/media/contracts/${CONTRACT_ID}`, {
+        method: "POST",
+        body: JSON.stringify({ action: "delete-comment", commentId }),
+      });
+      setSnapshot(updated);
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal menghapus komentar.",
       });
     } finally {
       setBusyAction(null);
@@ -983,9 +1003,30 @@ export default function Modul1MediaWorkspacePage() {
                             ? ` (${c.posX}%, ${c.posY}%)`
                             : ""}
                         </span>
-                        <span className="text-zinc-500">
-                          {c.locked ? "Terkunci" : "Draft"}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-zinc-500">
+                            {c.locked ? "Terkunci" : "Draft (Belum Terkirim)"}
+                          </span>
+                          {!c.locked && role === "CLIENT" && snapshot.status === "IN_REVIEW" && (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleDeleteComment(c.id);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.stopPropagation();
+                                  void handleDeleteComment(c.id);
+                                }
+                              }}
+                              className="text-red-400 hover:text-red-300 hover:underline cursor-pointer"
+                            >
+                              Hapus
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <p className="text-sm text-zinc-200">{c.body}</p>
                     </button>

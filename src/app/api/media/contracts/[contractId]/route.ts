@@ -3,6 +3,7 @@ import {
   addReviewComment,
   approveFinalVersion,
   confirmAndWatermarkVersion,
+  deleteReviewComment,
   getContractSnapshot,
   requestOriginalUpload,
   respondChangeOrder,
@@ -47,6 +48,7 @@ export async function POST(
       contentType?: string;
       fileSizeBytes?: number;
       versionId?: string;
+      commentId?: string;
       body?: string;
       timestampSec?: number | null;
       endTimestampSec?: number | null;
@@ -95,6 +97,18 @@ export async function POST(
           posX: body.posX ?? null,
           posY: body.posY ?? null,
           annotations: body.annotations ?? [],
+        });
+        return NextResponse.json(snapshot);
+      }
+
+      case "delete-comment": {
+        if (!body.commentId) {
+          return NextResponse.json({ error: "commentId wajib diisi." }, { status: 400 });
+        }
+        const snapshot = await deleteReviewComment({
+          contractId,
+          role,
+          commentId: body.commentId,
         });
         return NextResponse.json(snapshot);
       }
