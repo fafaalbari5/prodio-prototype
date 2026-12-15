@@ -1,7 +1,9 @@
 "use client";
 
 import { useImperativeHandle, useRef, useState } from "react";
+import { AudioWaveform } from "@/modules/media/components/AudioWaveform";
 import { formatTimecode } from "@/modules/media/components/MultiFormatReviewer";
+import { pauseOtherMediaElements } from "@/modules/media/utils/media-exclusivity";
 
 export type StudioPlayerHandle = {
   getCurrentTime: () => number;
@@ -141,20 +143,33 @@ export function StudioPlayerCard({
           />
         </div>
       ) : (
-        <div className="rounded border border-zinc-800 bg-zinc-900/50 p-4">
+        <div className="space-y-2">
           <audio
             ref={mediaRef as React.RefObject<HTMLAudioElement>}
             src={src}
             preload="metadata"
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e) => {
+              pauseOtherMediaElements(e.currentTarget);
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
             className="hidden"
           />
-          <div className="h-10 flex items-center justify-center text-xs font-mono text-zinc-400">
-            {isPlaying ? "♪ Memutar Audio Preview..." : "Audio Dijeda"}
-          </div>
+          <AudioWaveform
+            src={src}
+            currentTime={currentTime}
+            duration={duration}
+            accentVariant={badgeVariant === "accent" ? "amber" : "neutral"}
+            heightClass="h-16"
+            onSeek={(sec) => {
+              if (mediaRef.current) {
+                mediaRef.current.currentTime = sec;
+                setCurrentTime(sec);
+              }
+            }}
+          />
         </div>
       )}
 

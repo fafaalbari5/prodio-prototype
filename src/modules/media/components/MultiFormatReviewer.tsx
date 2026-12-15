@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AudioWaveform } from "@/modules/media/components/AudioWaveform";
+import { pauseOtherMediaElements } from "@/modules/media/utils/media-exclusivity";
 import type {
   AnnotationShape,
   AssetCategory,
@@ -578,7 +580,10 @@ export function MultiFormatReviewer({
           <audio
             ref={mediaRef as React.RefObject<HTMLAudioElement>}
             src={version.previewUrl}
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e) => {
+              pauseOtherMediaElements(e.currentTarget);
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onTimeUpdate={(e) => {
               const t = e.currentTarget.currentTime;
@@ -588,9 +593,19 @@ export function MultiFormatReviewer({
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
             className="hidden"
           />
-          <div className="h-14 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-xs font-mono text-zinc-400">
-            {isPlaying ? "♪ Memutar Audio Preview (dengan beep watermark)..." : "Audio Dijeda"}
-          </div>
+          <AudioWaveform
+            src={version.previewUrl}
+            currentTime={currentTime}
+            duration={duration}
+            comments={comments}
+            onSeek={(sec) => {
+              if (mediaRef.current) {
+                mediaRef.current.currentTime = sec;
+                setCurrentTime(sec);
+                onTimeUpdateExternal(sec);
+              }
+            }}
+          />
         </div>
       )}
 

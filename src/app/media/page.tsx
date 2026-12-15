@@ -52,6 +52,7 @@ export default function Modul1MediaWorkspacePage() {
 
   // Feedback / Busy
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [showApproveModal, setShowApproveModal] = useState(false);
   const [banner, setBanner] = useState<{ type: "info" | "error"; text: string } | null>(null);
 
   const apiCall = useCallback(
@@ -342,6 +343,7 @@ export default function Modul1MediaWorkspacePage() {
         body: JSON.stringify({ action: "respond-change-order", accept }),
       });
       setSnapshot(updated);
+      setShowApproveModal(false);
       setBanner({
         type: "info",
         text: accept
@@ -364,6 +366,7 @@ export default function Modul1MediaWorkspacePage() {
         body: JSON.stringify({ action: "approve" }),
       });
       setSnapshot(updated);
+      setShowApproveModal(false);
       setBanner({
         type: "info",
         text: "Versi final di-Approve! Semua versi file asli tanpa watermark telah dikemas menjadi 1 file ZIP di R2 (masih terkunci hingga pelunasan PAID).",
@@ -404,6 +407,7 @@ export default function Modul1MediaWorkspacePage() {
         body: JSON.stringify({ action: "simulate-reset", category }),
       });
       setSnapshot(updated);
+      setShowApproveModal(false);
       setBanner({
         type: "info",
         text: `Kontrak di-reset ke kategori ${category} (Kuota: 3x).`,
@@ -424,6 +428,7 @@ export default function Modul1MediaWorkspacePage() {
         body: JSON.stringify({ action: "simulate-pay-final" }),
       });
       setSnapshot(updated);
+      setShowApproveModal(false);
       setBanner({
         type: "info",
         text: "Simulasi Webhook Midtrans: Pelunasan PAID! Tombol Download ZIP bersih sekarang terbuka.",
@@ -677,7 +682,7 @@ export default function Modul1MediaWorkspacePage() {
                       <button
                         type="button"
                         disabled={busyAction !== null}
-                        onClick={handleApprove}
+                        onClick={() => setShowApproveModal(true)}
                         className="rounded bg-emerald-500 px-3 py-1 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
                       >
                         Approve Final
@@ -1051,6 +1056,46 @@ export default function Modul1MediaWorkspacePage() {
           </section>
         )}
       </div>
+
+      {/* Modal Konfirmasi Approve Final */}
+      {showApproveModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4">
+          <div className="w-full max-w-md rounded-lg border border-zinc-800 bg-zinc-900 p-5 space-y-4">
+            <h3 className="text-base font-semibold text-zinc-100">
+              Konfirmasi Approve Final
+            </h3>
+            <p className="text-sm text-zinc-300">
+              Anda akan menyetujui versi ini sebagai hasil akhir. Sistem akan mengemas seluruh versi
+              asli tanpa watermark menjadi paket ZIP dan menutup sesi revisi.
+            </p>
+            {draftCommentsCount > 0 && (
+              <div className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
+                Perhatian: Anda memiliki <strong>{draftCommentsCount} catatan draft</strong> yang belum
+                disubmit. Jika Anda langsung Approve, catatan draft tersebut akan dihapus dan tidak
+                diproses sebagai revisi.
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => setShowApproveModal(false)}
+                className="rounded border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleApprove()}
+                className="rounded bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40"
+              >
+                {busyAction === "approve" ? "Memproses ZIP..." : "Ya, Approve Final"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

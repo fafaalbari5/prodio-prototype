@@ -398,23 +398,29 @@ export async function approveFinalVersion(params: {
     throw new Error("File ZIP kosong atau belum selesai diunggah.");
   }
 
+  const draftVoiceKeysToPrune = contract.comments
+    .filter((c) => !c.locked && Boolean(c.voiceNoteKey))
+    .map((c) => c.voiceNoteKey!);
+
+  // 3. Simpan status APPROVED & zipArchiveKey serta buang komentar draft yang tidak disubmit
   await updateContract(params.contractId, (c) => {
     for (const v of c.versions) {
       if (v.id === c.activeVersionId) {
         v.status = "APPROVED";
       }
     }
+    c.comments = c.comments.filter((cmt) => cmt.locked);
     c.zipArchiveKey = zipKey;
     c.status = c.finalInvoicePaid ? "COMPLETED" : "APPROVED";
   });
 
-  //
+  // 4. Lapis 2 Auto-Delete: hapus file mentah di originals/ & voice note draft yang tidak disubmit
   const originalKeyToPrune = contract.versions
     .filter((v) => v.status !== "UPLOADING" && v.status !== "FAILED")
     .map((v) => v.originalKey);
 
   try {
-    await deleteObjects(originalKeyToPrune);
+    await deleteObjects([...originalKeyToPrune, ...draftVoiceKeysToPrune]);
   } catch (error) {
     console.log("Error Deleting Original", error);
   }
