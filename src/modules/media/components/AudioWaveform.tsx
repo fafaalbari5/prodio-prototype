@@ -9,7 +9,7 @@ type Props = {
   duration: number;
   onSeek: (sec: number) => void;
   comments?: ReviewComment[];
-  accentVariant?: "amber" | "neutral";
+  accentVariant?: "brand" | "neutral";
   heightClass?: string;
 };
 
@@ -32,7 +32,7 @@ export function AudioWaveform({
   duration,
   onSeek,
   comments = [],
-  accentVariant = "amber",
+  accentVariant = "brand",
   heightClass = "h-20",
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -77,7 +77,7 @@ export function AudioWaveform({
           rawPeaks.map((p) => Math.max(0.12, Number((p / maxPeak).toFixed(2))))
         );
       } catch {
-        // Fallback deterministik tetap tampil jika decode dibatalkan atau gagal
+        // Fallback deterministik tetap tampil
       } finally {
         if (audioCtx && audioCtx.state !== "closed") {
           void audioCtx.close().catch(() => undefined);
@@ -105,14 +105,14 @@ export function AudioWaveform({
     onSeek(ratio * duration);
   };
 
-  const activeColor = accentVariant === "amber" ? "bg-amber-500" : "bg-zinc-200";
+  const activeColor = accentVariant === "brand" ? "bg-accent-electric" : "bg-ink";
 
   return (
     <div
       ref={containerRef}
       onClick={handleClick}
       title="Klik di waveform untuk melompat ke detik tertentu"
-      className={`relative w-full ${heightClass} flex items-end gap-[2px] cursor-pointer select-none rounded bg-zinc-900/70 px-2 pt-3 pb-2 border border-zinc-800/80`}
+      className={`relative w-full ${heightClass} flex items-end gap-[2px] cursor-pointer select-none bg-graph-paper px-2 pt-3 pb-2 border border-grid`}
     >
       {bars.map((amp, idx) => {
         const barPct = ((idx + 0.5) / bars.length) * 100;
@@ -121,14 +121,14 @@ export function AudioWaveform({
           <div
             key={idx}
             style={{ height: `${Math.round(amp * 100)}%` }}
-            className={`flex-1 rounded-t-sm transition-colors ${
-              isPlayed ? activeColor : "bg-zinc-700 hover:bg-zinc-600"
+            className={`flex-1 transition-colors ${
+              isPlayed ? activeColor : "bg-grid hover:bg-input-border"
             }`}
           />
         );
       })}
 
-      {/* Marker komentar di sepanjang tepi bawah waveform (ala SoundCloud) */}
+      {/* Marker komentar persegi di sepanjang tepi bawah waveform */}
       {duration > 0 &&
         comments.map((c) => {
           if (c.timestampSec === null) return null;
@@ -143,11 +143,10 @@ export function AudioWaveform({
               }}
               style={{ left: `${leftPct}%` }}
               title={c.body}
-              className="absolute bottom-0.5 -translate-x-1/2 h-2.5 w-2.5 rounded-sm bg-amber-300 border border-zinc-950 hover:scale-125 transition-transform"
+              className="absolute bottom-0.5 -translate-x-1/2 h-2.5 w-2.5 bg-accent-electric border border-canvas hover:scale-125 transition-transform"
             />
           );
         })}
     </div>
   );
 }
-

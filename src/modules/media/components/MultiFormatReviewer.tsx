@@ -482,7 +482,7 @@ export function MultiFormatReviewer({
 
   if (!version.previewUrl) {
     return (
-      <div className="aspect-video w-full rounded-lg border border-zinc-800 bg-black flex items-center justify-center text-sm text-zinc-500">
+      <div className="aspect-video w-full border border-grid bg-muted-surface flex items-center justify-center font-mono text-xs uppercase tracking-[0.075em] text-ink-muted">
         Preview ber-watermark belum tersedia.
       </div>
     );
@@ -506,17 +506,18 @@ export function MultiFormatReviewer({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="border border-grid bg-canvas">
       {/* Viewport tanpa toolbar mengganggu di atas video */}
       {category === "IMAGE" || category === "VIDEO" ? (
         <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          className={`relative aspect-video w-full overflow-hidden rounded-lg border bg-black flex items-center justify-center touch-none ${
+          onContextMenu={(e) => e.preventDefault()}
+          className={`relative aspect-video w-full overflow-hidden bg-black flex items-center justify-center touch-none ${
             canAnnotate && isDrawingActive
-              ? "border-amber-500/80 cursor-crosshair"
-              : "border-zinc-800 cursor-pointer"
+              ? "ring-2 ring-inset ring-accent-electric cursor-crosshair"
+              : "cursor-pointer"
           }`}
         >
           {category === "IMAGE" ? (
@@ -570,12 +571,12 @@ export function MultiFormatReviewer({
           </svg>
         </div>
       ) : (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-6 space-y-3">
+        <div className="bg-canvas p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-amber-400">
-              AUDIO PREVIEW (Watermarked MP3)
+            <span className="bg-state-active-bg px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.075em] text-state-active-ink">
+              ■ AUDIO PREVIEW (WATERMARKED)
             </span>
-            <span className="text-xs font-mono text-zinc-400">v{version.versionNumber}</span>
+            <span className="font-mono text-xs text-ink-muted">v{version.versionNumber}</span>
           </div>
           <audio
             ref={mediaRef as React.RefObject<HTMLAudioElement>}
@@ -611,14 +612,14 @@ export function MultiFormatReviewer({
 
       {/* Seekbar & Transport untuk VIDEO / AUDIO */}
       {(category === "VIDEO" || category === "AUDIO") && (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-3 space-y-2.5">
+        <div className="border-t border-grid bg-subtle p-3 space-y-2.5">
           <div className="space-y-1.5">
             <div
               ref={seekbarRef}
               onClick={handleSeekbarClick}
-              className="relative h-2.5 w-full cursor-pointer rounded-full bg-zinc-800"
+              className="relative h-2.5 w-full cursor-pointer bg-grid"
             >
-              <div className="h-full rounded-full bg-zinc-400" style={{ width: `${progressPct}%` }} />
+              <div className="h-full bg-ink" style={{ width: `${progressPct}%` }} />
               {duration > 0 &&
                 comments.map((c) => {
                   if (c.timestampSec === null) return null;
@@ -643,7 +644,7 @@ export function MultiFormatReviewer({
                         }}
                         style={{ left: `${startPct}%`, width: `${widthPct}%` }}
                         title={`${formatTimecode(c.timestampSec)}–${formatTimecode(c.endTimestampSec!)} — ${c.body}`}
-                        className="absolute top-0 h-full rounded-full bg-amber-400/80 border border-zinc-950 hover:bg-amber-300"
+                        className="absolute top-0 h-full bg-accent-electric/80 border border-canvas hover:bg-accent-electric"
                       />
                     );
                   }
@@ -662,7 +663,7 @@ export function MultiFormatReviewer({
                       }}
                       style={{ left: `${startPct}%` }}
                       title={`${formatTimecode(c.timestampSec)} — ${c.body}`}
-                      className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 border-zinc-950 bg-amber-400"
+                      className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-3 border border-canvas bg-accent-electric"
                     />
                   );
                 })}
@@ -676,10 +677,10 @@ export function MultiFormatReviewer({
                 onPointerMove={handleRangePointerMove}
                 onPointerUp={handleRangePointerUp}
                 title="Klik & geser di jalur ini untuk menandai rentang waktu komentar"
-                className="relative h-4 w-full cursor-ew-resize rounded bg-zinc-950/80 border border-zinc-800/80 touch-none select-none flex items-center"
+                className="relative h-5 w-full cursor-ew-resize bg-canvas border border-grid touch-none select-none flex items-center"
               >
                 {!pendingRange ? (
-                  <span className="px-2 text-[10px] font-mono text-zinc-500 pointer-events-none">
+                  <span className="px-2 font-mono text-[10px] uppercase tracking-[0.075em] text-ink-muted pointer-events-none">
                     Geser di jalur ini untuk pilih rentang waktu (opsional)
                   </span>
                 ) : (
@@ -690,15 +691,15 @@ export function MultiFormatReviewer({
                     return (
                       <div
                         style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                        className="absolute inset-y-0.5 rounded bg-amber-500/25 border-y border-amber-400 flex items-center justify-between"
+                        className="absolute inset-y-0.5 bg-state-active-bg border-y border-accent-electric flex items-center justify-between"
                       >
                         <div
                           onPointerDown={(e) => handleRangePointerDown(e, "start")}
-                          className="h-full w-1.5 cursor-ew-resize bg-amber-400 rounded-l"
+                          className="h-full w-1.5 cursor-ew-resize bg-accent-electric"
                         />
                         <div
                           onPointerDown={(e) => handleRangePointerDown(e, "end")}
-                          className="h-full w-1.5 cursor-ew-resize bg-amber-400 rounded-r"
+                          className="h-full w-1.5 cursor-ew-resize bg-accent-electric"
                         />
                         <button
                           type="button"
@@ -708,7 +709,7 @@ export function MultiFormatReviewer({
                             onSetPendingRange(null);
                           }}
                           title="Hapus rentang waktu"
-                          className="absolute -right-5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-zinc-700 text-[9px] text-zinc-200 flex items-center justify-center hover:bg-zinc-600"
+                          className="absolute -right-5 top-1/2 -translate-y-1/2 h-4 w-4 border border-grid bg-canvas text-[10px] text-ink flex items-center justify-center hover:bg-muted-surface"
                         >
                           ×
                         </button>
@@ -727,12 +728,12 @@ export function MultiFormatReviewer({
                 onClick={togglePlay}
                 aria-label={isPlaying ? "Pause" : "Play"}
                 title={isPlaying ? "Pause" : "Play"}
-                className="flex h-7 w-7 items-center justify-center rounded bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
+                className="flex h-8 w-8 items-center justify-center border border-input-border bg-canvas text-ink hover:bg-muted-surface"
               >
                 {isPlaying ? (
                   <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
-                    <rect x="6" y="4" width="4" height="16" rx="1" />
-                    <rect x="14" y="4" width="4" height="16" rx="1" />
+                    <rect x="6" y="4" width="4" height="16" />
+                    <rect x="14" y="4" width="4" height="16" />
                   </svg>
                 ) : (
                   <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 ml-0.5">
@@ -748,7 +749,7 @@ export function MultiFormatReviewer({
                   onClick={toggleMute}
                   aria-label={isMuted ? "Unmute" : "Mute"}
                   title={isMuted ? "Unmute" : "Mute"}
-                  className="flex h-7 w-7 items-center justify-center rounded text-zinc-300 hover:bg-zinc-800"
+                  className="flex h-8 w-8 items-center justify-center text-ink-muted hover:text-ink"
                 >
                   {isMuted || volume === 0 ? (
                     <svg
@@ -756,7 +757,7 @@ export function MultiFormatReviewer({
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="2"
-                      className="h-4 w-4 text-zinc-500"
+                      className="h-4 w-4"
                     >
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                       <line x1="23" y1="9" x2="17" y2="15" />
@@ -784,17 +785,17 @@ export function MultiFormatReviewer({
                   value={isMuted ? 0 : volume}
                   onChange={(e) => handleVolumeChange(Number(e.target.value))}
                   aria-label="Volume"
-                  className="w-16 accent-amber-500 cursor-pointer"
+                  className="w-16 accent-accent-electric cursor-pointer"
                 />
               </div>
 
-              <span className="font-mono tabular-nums text-zinc-300">
+              <span className="font-mono tabular-nums text-ink-muted">
                 {formatTimecode(currentTime)} / {formatTimecode(duration)}
               </span>
             </div>
             {isDrawingActive && canAnnotate && category === "VIDEO" && (
-              <span className="text-[11px] font-medium text-amber-400">
-                Mode Gambar Aktif — coret/gambar langsung di layar
+              <span className="font-mono text-[11px] uppercase tracking-[0.075em] text-accent-electric">
+                ■ Mode Gambar Aktif
               </span>
             )}
           </div>

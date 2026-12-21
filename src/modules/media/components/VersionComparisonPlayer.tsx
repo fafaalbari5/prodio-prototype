@@ -75,23 +75,25 @@ export function VersionComparisonPlayer({
 
   if (!leftVersion.previewUrl || !rightVersion.previewUrl) {
     return (
-      <div className="rounded-lg border border-zinc-800 bg-black p-6 text-center text-sm text-zinc-500">
+      <div className="border border-grid bg-muted-surface p-8 text-center font-mono text-xs uppercase tracking-[0.075em] text-ink-muted">
         Minimal 2 versi preview diperlukan untuk mode perbandingan.
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="border border-grid bg-canvas">
       {/* Unified Comparison Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/70 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-grid bg-subtle px-4 py-2.5">
         <div className="flex items-center gap-2 text-xs">
-          <span className="font-medium text-zinc-400">Bandingkan</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.075em] text-ink-muted">
+            Bandingkan
+          </span>
           <select
             value={leftVersion.id}
             onChange={(e) => onChangeLeft(e.target.value)}
             aria-label="Versi Kiri"
-            className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-zinc-200 focus:border-amber-500 focus:outline-none"
+            className="min-h-[34px] border border-input-border bg-canvas px-2.5 py-1 font-mono text-ink focus:outline-none"
           >
             {versions.map((v) => (
               <option key={v.id} value={v.id}>
@@ -104,7 +106,7 @@ export function VersionComparisonPlayer({
             type="button"
             onClick={handleSwapVersions}
             title="Tukar posisi versi"
-            className="rounded border border-zinc-700 bg-zinc-800/80 px-1.5 py-1 text-zinc-300 hover:bg-zinc-700"
+            className="min-h-[34px] border border-input-border bg-canvas px-2 py-1 font-mono text-ink hover:bg-muted-surface"
           >
             ⇄
           </button>
@@ -113,7 +115,7 @@ export function VersionComparisonPlayer({
             value={rightVersion.id}
             onChange={(e) => onChangeRight(e.target.value)}
             aria-label="Versi Kanan"
-            className="rounded border border-amber-500/50 bg-zinc-950 px-2 py-1 font-mono text-amber-300 focus:border-amber-500 focus:outline-none"
+            className="min-h-[34px] border border-accent-electric bg-state-active-bg px-2.5 py-1 font-mono text-state-active-ink focus:outline-none"
           >
             {versions.map((v) => (
               <option key={v.id} value={v.id}>
@@ -125,14 +127,14 @@ export function VersionComparisonPlayer({
 
         <div className="flex flex-wrap items-center gap-2">
           {category === "IMAGE" ? (
-            <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
+            <div className="inline-flex border border-grid bg-canvas text-xs">
               <button
                 type="button"
                 onClick={() => setImageMode("split")}
-                className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                className={`min-h-[34px] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.075em] transition-colors ${
                   imageMode === "split"
-                    ? "bg-amber-500 text-zinc-950"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "bg-brand-action text-brand-action-ink font-medium"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 Split Wipe
@@ -140,10 +142,10 @@ export function VersionComparisonPlayer({
               <button
                 type="button"
                 onClick={() => setImageMode("side-by-side")}
-                className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                className={`min-h-[34px] border-l border-grid px-3 py-1 font-mono text-[11px] uppercase tracking-[0.075em] transition-colors ${
                   imageMode === "side-by-side"
-                    ? "bg-amber-500 text-zinc-950"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "bg-brand-action text-brand-action-ink font-medium"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 Side-by-Side
@@ -154,7 +156,7 @@ export function VersionComparisonPlayer({
               type="button"
               onClick={handleMatchTimestamp}
               title="Samakan posisi detik player kanan mengikuti player kiri"
-              className="rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700"
+              className="min-h-[34px] border border-input-border bg-canvas px-3 py-1 font-mono text-[11px] uppercase tracking-[0.075em] text-ink hover:bg-muted-surface"
             >
               Samakan Detik
             </button>
@@ -163,7 +165,7 @@ export function VersionComparisonPlayer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-zinc-700 bg-zinc-800/80 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-700"
+            className="min-h-[34px] border border-input-border bg-canvas px-3 py-1 font-mono text-[11px] uppercase tracking-[0.075em] text-ink hover:bg-muted-surface"
           >
             Tutup
           </button>
@@ -173,12 +175,12 @@ export function VersionComparisonPlayer({
       {/* Viewport */}
       {category === "IMAGE" ? (
         imageMode === "side-by-side" ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-lg border border-zinc-800 bg-zinc-950 p-2">
-            <div className="space-y-1.5">
-              <span className="inline-block rounded bg-zinc-800 px-2 py-0.5 text-[11px] font-mono text-zinc-200">
-                v{leftVersion.versionNumber} · Kiri
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-grid">
+            <div className="bg-canvas p-3 space-y-2">
+              <span className="inline-block bg-muted-surface px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.075em] text-ink-muted">
+                ■ v{leftVersion.versionNumber} · Kiri
               </span>
-              <div className="aspect-video overflow-hidden rounded border border-zinc-800 bg-black flex items-center justify-center">
+              <div className="aspect-video overflow-hidden border border-grid bg-black flex items-center justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={leftVersion.previewUrl}
@@ -188,11 +190,11 @@ export function VersionComparisonPlayer({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <span className="inline-block rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[11px] font-mono text-amber-300">
-                v{rightVersion.versionNumber} · Kanan
+            <div className="bg-canvas p-3 space-y-2">
+              <span className="inline-block bg-state-active-bg px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.075em] text-state-active-ink">
+                ■ v{rightVersion.versionNumber} · Kanan
               </span>
-              <div className="aspect-video overflow-hidden rounded border border-zinc-800 bg-black flex items-center justify-center">
+              <div className="aspect-video overflow-hidden border border-grid bg-black flex items-center justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={rightVersion.previewUrl}
@@ -208,7 +210,7 @@ export function VersionComparisonPlayer({
             onPointerDown={handleSplitPointerDown}
             onPointerMove={handleSplitPointerMove}
             onPointerUp={handleSplitPointerUp}
-            className="relative aspect-video w-full overflow-hidden rounded-lg border border-zinc-800 bg-black select-none touch-none cursor-ew-resize"
+            className="relative aspect-video w-full overflow-hidden bg-black select-none touch-none cursor-ew-resize"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -228,26 +230,26 @@ export function VersionComparisonPlayer({
               />
             </div>
 
-            <span className="pointer-events-none absolute top-3 left-3 rounded bg-zinc-950/80 border border-zinc-700 px-2 py-0.5 text-[11px] font-mono text-zinc-200">
+            <span className="pointer-events-none absolute top-3 left-3 border border-grid bg-canvas px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.075em] text-ink">
               v{leftVersion.versionNumber}
             </span>
-            <span className="pointer-events-none absolute top-3 right-3 rounded bg-amber-500 px-2 py-0.5 text-[11px] font-mono font-semibold text-zinc-950">
+            <span className="pointer-events-none absolute top-3 right-3 bg-brand-action px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.075em] text-brand-action-ink">
               v{rightVersion.versionNumber}
             </span>
 
             <div
               style={{ left: `${splitPct}%` }}
-              className="pointer-events-none absolute inset-y-0 -translate-x-1/2 w-0.5 bg-amber-400 shadow"
+              className="pointer-events-none absolute inset-y-0 -translate-x-1/2 w-0.5 bg-accent-electric"
             >
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-amber-500 text-zinc-950 border-2 border-zinc-950 shadow-md flex items-center justify-center text-xs font-bold">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-7 bg-brand-action text-brand-action-ink border border-canvas flex items-center justify-center font-mono text-xs font-semibold">
                 ◂▸
               </div>
             </div>
           </div>
         )
       ) : (
-        /* 2 Studio Player Independen (Play satu per satu, bebas tabrakan suara & drop FPS) */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        /* 2 Studio Player Independen dengan shared 1px grid seam */
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-grid">
           <StudioPlayerCard
             ref={leftPlayerRef}
             kind={category}

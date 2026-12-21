@@ -111,16 +111,16 @@ export function StudioPlayerCard({
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-2.5 space-y-2.5">
-      <div className="flex items-center justify-between px-0.5">
+    <div className="bg-canvas flex flex-col">
+      <div className="border-b border-grid bg-subtle px-3 py-2 flex items-center justify-between">
         <span
-          className={`rounded px-2 py-0.5 text-[11px] font-mono ${
+          className={`px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.075em] ${
             badgeVariant === "accent"
-              ? "bg-amber-500/20 border border-amber-500/40 text-amber-300"
-              : "bg-zinc-800 text-zinc-200"
+              ? "bg-state-active-bg text-state-active-ink"
+              : "bg-muted-surface text-ink-muted"
           }`}
         >
-          {badgeText}
+          ■ {badgeText}
         </span>
       </div>
 
@@ -128,14 +128,17 @@ export function StudioPlayerCard({
         <div
           onClick={togglePlay}
           onContextMenu={(e) => e.preventDefault()}
-          className="relative aspect-video w-full overflow-hidden rounded border border-zinc-800 bg-black cursor-pointer"
+          className="relative aspect-video w-full overflow-hidden bg-black cursor-pointer"
         >
           <video
             ref={mediaRef as React.RefObject<HTMLVideoElement>}
             src={src}
             playsInline
             preload="metadata"
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e) => {
+              pauseOtherMediaElements(e.currentTarget);
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
@@ -143,7 +146,7 @@ export function StudioPlayerCard({
           />
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="p-3 bg-canvas">
           <audio
             ref={mediaRef as React.RefObject<HTMLAudioElement>}
             src={src}
@@ -161,7 +164,7 @@ export function StudioPlayerCard({
             src={src}
             currentTime={currentTime}
             duration={duration}
-            accentVariant={badgeVariant === "accent" ? "amber" : "neutral"}
+            accentVariant={badgeVariant === "accent" ? "brand" : "neutral"}
             heightClass="h-16"
             onSeek={(sec) => {
               if (mediaRef.current) {
@@ -173,16 +176,16 @@ export function StudioPlayerCard({
         </div>
       )}
 
-      {/* Custom Studio Transport Bar — konsisten dengan MultiFormatReviewer */}
-      <div className="rounded-md border border-zinc-800/90 bg-zinc-900/70 p-2.5 space-y-2">
+      {/* Custom Studio Transport Bar — Rectangular Grid */}
+      <div className="border-t border-grid bg-subtle p-3 space-y-2.5">
         <div
           ref={seekbarRef}
           onClick={handleSeekbarClick}
-          className="relative h-2 w-full cursor-pointer rounded-full bg-zinc-800"
+          className="relative h-2 w-full cursor-pointer bg-grid"
         >
           <div
-            className={`h-full rounded-full ${
-              badgeVariant === "accent" ? "bg-amber-500" : "bg-zinc-400"
+            className={`h-full ${
+              badgeVariant === "accent" ? "bg-accent-electric" : "bg-ink"
             }`}
             style={{ width: `${progressPct}%` }}
           />
@@ -194,12 +197,12 @@ export function StudioPlayerCard({
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? "Pause" : "Play"}
-              className="flex h-7 w-7 items-center justify-center rounded bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
+              className="flex h-8 w-8 items-center justify-center border border-input-border bg-canvas text-ink hover:bg-muted-surface"
             >
               {isPlaying ? (
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
-                  <rect x="6" y="4" width="4" height="16" rx="1" />
-                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                  <rect x="6" y="4" width="4" height="16" />
+                  <rect x="14" y="4" width="4" height="16" />
                 </svg>
               ) : (
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 ml-0.5">
@@ -208,15 +211,15 @@ export function StudioPlayerCard({
               )}
             </button>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={toggleMute}
                 aria-label={isMuted ? "Unmute" : "Mute"}
-                className="flex h-7 w-7 items-center justify-center rounded text-zinc-300 hover:bg-zinc-800"
+                className="flex h-8 w-8 items-center justify-center text-ink-muted hover:text-ink"
               >
                 {isMuted || volume === 0 ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5 text-zinc-500">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                     <line x1="23" y1="9" x2="17" y2="15" />
                     <line x1="17" y1="9" x2="23" y2="15" />
@@ -236,11 +239,11 @@ export function StudioPlayerCard({
                 value={isMuted ? 0 : volume}
                 onChange={(e) => handleVolumeChange(Number(e.target.value))}
                 aria-label="Volume"
-                className="w-14 accent-amber-500 cursor-pointer"
+                className="w-16 accent-accent-electric cursor-pointer"
               />
             </div>
 
-            <span className="font-mono text-[11px] tabular-nums text-zinc-300">
+            <span className="font-mono text-[11px] tabular-nums text-ink-muted">
               {formatTimecode(currentTime)} / {formatTimecode(duration)}
             </span>
           </div>
@@ -249,4 +252,3 @@ export function StudioPlayerCard({
     </div>
   );
 }
-

@@ -13,6 +13,7 @@ import type {
   ContractSnapshot,
   UserRole,
 } from "@/modules/media/types";
+import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 
 const CONTRACT_ID = "demo-contract-01";
 
@@ -41,7 +42,7 @@ export default function Modul1MediaWorkspacePage() {
   const [pendingRange, setPendingRange] = useState<{ start: number; end: number } | null>(null);
   const [isDrawingActive, setIsDrawingActive] = useState(false);
   const [annotationTool, setAnnotationTool] = useState<AnnotationTool>("freehand");
-  const [annotationColor, setAnnotationColor] = useState<string>("#f97316");
+  const [annotationColor, setAnnotationColor] = useState<string>("#8A05FF");
   const [pendingAnnotations, setPendingAnnotations] = useState<AnnotationShape[]>([]);
   const [redoStack, setRedoStack] = useState<AnnotationShape[]>([]);
   const [seekRequest, setSeekRequest] = useState<{
@@ -103,6 +104,15 @@ export default function Modul1MediaWorkspacePage() {
       cancelled = true;
     };
   }, [role]);
+
+  useEffect(() => {
+    if (!showApproveModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowApproveModal(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showApproveModal]);
 
   const viewingVersion = useMemo(() => {
     if (!snapshot) return null;
@@ -196,7 +206,7 @@ export default function Modul1MediaWorkspacePage() {
       setFile(null);
       setBanner({
         type: "info",
-        text: `v${presign.versionNumber} berhasil diunggah (asli) & diproses Auto-Watermark untuk Klien!`,
+        text: `v${presign.versionNumber} berhasil diunggah (asli) & diproses Auto-Watermark untuk Klien.`,
       });
     } catch (err) {
       setBanner({
@@ -343,7 +353,6 @@ export default function Modul1MediaWorkspacePage() {
         body: JSON.stringify({ action: "respond-change-order", accept }),
       });
       setSnapshot(updated);
-      setShowApproveModal(false);
       setBanner({
         type: "info",
         text: accept
@@ -369,7 +378,7 @@ export default function Modul1MediaWorkspacePage() {
       setShowApproveModal(false);
       setBanner({
         type: "info",
-        text: "Versi final di-Approve! Semua versi file asli tanpa watermark telah dikemas menjadi 1 file ZIP di R2 (masih terkunci hingga pelunasan PAID).",
+        text: "Versi final di-Approve! Semua versi file asli tanpa watermark telah dikemas menjadi arsip ZIP di R2 (terkunci hingga pelunasan).",
       });
     } catch (err) {
       setBanner({ type: "error", text: err instanceof Error ? err.message : "Gagal approve." });
@@ -407,10 +416,9 @@ export default function Modul1MediaWorkspacePage() {
         body: JSON.stringify({ action: "simulate-reset", category }),
       });
       setSnapshot(updated);
-      setShowApproveModal(false);
       setBanner({
         type: "info",
-        text: `Kontrak di-reset ke kategori ${category} (Kuota: 3x).`,
+        text: `Kontrak di-reset ke kategori ${category} (Kuota: 3/3).`,
       });
     } catch (err) {
       setBanner({ type: "error", text: err instanceof Error ? err.message : "Reset gagal." });
@@ -428,7 +436,6 @@ export default function Modul1MediaWorkspacePage() {
         body: JSON.stringify({ action: "simulate-pay-final" }),
       });
       setSnapshot(updated);
-      setShowApproveModal(false);
       setBanner({
         type: "info",
         text: "Simulasi Webhook Midtrans: Pelunasan PAID! Tombol Download ZIP bersih sekarang terbuka.",
@@ -447,116 +454,161 @@ export default function Modul1MediaWorkspacePage() {
   };
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100 px-5 py-6">
-      <div className="mx-auto max-w-7xl space-y-5">
-        {/* Header & Role / Category Switcher */}
-        <header className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-mono uppercase tracking-wider text-amber-400">
-                Modul 1 — Media &amp; Auto-Watermark
-              </span>
-              {snapshot && (
-                <>
-                  <span className="rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-xs font-mono text-emerald-300">
-                    {snapshot.status}
-                  </span>
-                  <span className="rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-xs font-mono text-zinc-300">
-                    Kategori: {snapshot.category}
-                  </span>
-                  <span className="rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-xs font-mono text-amber-300">
-                    Sisa Kuota: {snapshot.remainingQuota}/3
-                  </span>
-                </>
-              )}
+    <main className="min-h-screen bg-canvas text-ink">
+      {/* Centered 1280px frame with continuous vertical rails */}
+      <div className="mx-auto max-w-[1280px] min-h-screen border-x border-grid flex flex-col">
+        {/* Top Studio Ledger Header */}
+        <header className="border-b border-grid bg-canvas">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-px bg-grid">
+            <div className="lg:col-span-7 bg-canvas p-5 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-medium uppercase tracking-[0.075em] text-accent-ink">
+                  01 / MODUL PROTEKSI ASET &amp; REVIEW
+                </span>
+                {snapshot && (
+                  <>
+                    <span className="bg-state-info-bg px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.075em] text-state-info-ink">
+                      ■ {snapshot.status}
+                    </span>
+                    <span className="bg-muted-surface px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.075em] text-ink-muted">
+                      {snapshot.category}
+                    </span>
+                  </>
+                )}
+              </div>
+              <h1 className="text-2xl font-normal tracking-tight text-ink">
+                {snapshot?.title ?? "Memuat kontrak produksi..."}
+              </h1>
             </div>
-            <h1 className="text-lg font-semibold">
-              {snapshot?.title ?? "Memuat kontrak..."}
-            </h1>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-zinc-400">Role:</span>
-            {(["EDITOR", "CLIENT", "PM"] as UserRole[]).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRole(r)}
-                className={`rounded px-2.5 py-1 text-xs font-semibold ${
-                  role === r ? "bg-amber-500 text-zinc-950" : "bg-zinc-800 text-zinc-300"
-                }`}
-              >
-                {r}
-              </button>
-            ))}
+            {/* Quota + Role + Theme + Category Reset Cell */}
+            <div className="lg:col-span-5 bg-subtle p-5 flex flex-col justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* 3 Square 12px Quota Slots */}
+                {snapshot && (
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.075em] text-ink-muted">
+                      KUOTA
+                    </span>
+                    <div className="flex items-center gap-1" aria-label={`Sisa kuota ${snapshot.remainingQuota} dari 3`}>
+                      {[0, 1, 2].map((slot) => (
+                        <span
+                          key={slot}
+                          className={`inline-block h-3 w-3 border ${
+                            slot < snapshot.remainingQuota
+                              ? "border-accent-electric bg-accent-electric"
+                              : "border-input-border bg-canvas"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="font-mono text-xs font-medium text-ink">
+                      {snapshot.remainingQuota}/3
+                    </span>
+                  </div>
+                )}
 
-            <span className="text-xs text-zinc-500 ml-2">Reset Kategori:</span>
-            {(["IMAGE", "VIDEO", "AUDIO"] as AssetCategory[]).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => handleReset(cat)}
-                className="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
-              >
-                {cat}
-              </button>
-            ))}
+                <ThemeToggle />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-grid">
+                <div className="inline-flex border border-grid bg-canvas">
+                  {(["EDITOR", "CLIENT", "PM"] as UserRole[]).map((r, i) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setRole(r)}
+                      className={`min-h-[34px] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.075em] transition-colors ${
+                        i > 0 ? "border-l border-grid" : ""
+                      } ${
+                        role === r
+                          ? "bg-ink text-canvas font-medium"
+                          : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="inline-flex border border-grid bg-canvas">
+                  {(["IMAGE", "VIDEO", "AUDIO"] as AssetCategory[]).map((cat, i) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() => handleReset(cat)}
+                      title={`Reset kontrak ke kategori ${cat}`}
+                      className={`min-h-[34px] px-2 py-1 font-mono text-[11px] uppercase tracking-[0.075em] text-ink-muted hover:bg-muted-surface hover:text-ink ${
+                        i > 0 ? "border-l border-grid" : ""
+                      }`}
+                    >
+                      ↺ {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </header>
 
+        {/* Banner Notification */}
         {banner && (
           <div
-            className={`rounded-md border px-4 py-2.5 text-sm ${
+            className={`border-b border-grid px-5 py-3 font-mono text-xs ${
               banner.type === "error"
-                ? "border-red-800 bg-red-950/60 text-red-200"
-                : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+                ? "bg-state-error-bg text-state-error-ink"
+                : "bg-state-info-bg text-state-info-ink"
             }`}
           >
-            {banner.text}
+            ■ {banner.text}
           </div>
         )}
 
-        {/* Panel Upload Editor (hanya tampil untuk EDITOR/PM saat produksi/revisi/review) */}
+        {/* Panel Upload Editor */}
         {snapshot && (role === "EDITOR" || role === "PM") && snapshot.status !== "COMPLETED" && (
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-sm font-medium">
-                Upload Versi v{snapshot.versions.length + 1} (File Asli Tanpa Watermark → Auto-Watermark Preview)
+          <section className="border-b border-grid bg-subtle px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <p className="font-mono text-[11px] uppercase tracking-[0.075em] text-ink-muted">
+                02 / UNGGAH BERKAS ASLI (TANPA WATERMARK → AUTO-WATERMARK PREVIEW)
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="file"
                   accept={acceptMap[snapshot.category]}
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                  className="text-xs text-zinc-300 file:mr-3 file:rounded file:border-0 file:bg-zinc-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-100"
+                  className="text-xs text-ink-muted file:mr-3 file:min-h-[40px] file:border file:border-input-border file:bg-canvas file:px-3 file:py-1.5 file:font-mono file:text-xs file:uppercase file:tracking-[0.075em] file:text-ink hover:file:bg-muted-surface"
                 />
                 <button
                   type="button"
                   disabled={!file || uploadStage !== "idle"}
                   onClick={handleUploadAndWatermark}
-                  className="rounded bg-amber-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
+                  className="min-h-[44px] bg-brand-action px-5 py-2 text-xs font-medium uppercase tracking-[0.075em] text-brand-action-ink hover:bg-brand-action-hover disabled:opacity-40 transition-colors"
                 >
                   {uploadStage === "uploading"
                     ? `Uploading Asli (${uploadPct}%)...`
                     : uploadStage === "watermarking"
-                    ? "Menjalankan Auto-Watermark..."
-                    : `Upload v${snapshot.versions.length + 1} & Proses Watermark`}
+                    ? "Memproses Watermark..."
+                    : `Upload v${snapshot.versions.length + 1} & Proses →`}
                 </button>
               </div>
             </div>
           </section>
         )}
 
-        {/* Change Order Alert */}
+        {/* Change Order Banner */}
         {snapshot?.changeOrderPending && (
-          <section className="rounded-lg border border-orange-500/60 bg-orange-950/40 p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-orange-300">
-                Kuota Revisi 3x Habis — Change Order Diperlukan
-              </h3>
-              <p className="text-xs text-zinc-300">
-                Tambahan 1 ronde revisi dikenakan biaya Rp {snapshot.changeOrderAmount.toLocaleString("id-ID")}.
+          <section className="border-b border-grid bg-state-warn-bg px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="font-mono text-xs font-medium uppercase tracking-[0.075em] text-state-warn-ink">
+                ■ KUOTA REVISI 3/3 HABIS — CHANGE ORDER DIPERLUKAN
+              </p>
+              <p className="text-sm text-ink">
+                Tambahan 1 ronde revisi dikenakan biaya{" "}
+                <span className="font-mono font-medium">
+                  Rp {snapshot.changeOrderAmount.toLocaleString("id-ID")}
+                </span>
+                .
               </p>
             </div>
             {role === "CLIENT" && (
@@ -565,7 +617,7 @@ export default function Modul1MediaWorkspacePage() {
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => handleRespondChangeOrder(true)}
-                  className="rounded bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950"
+                  className="min-h-[44px] bg-brand-action px-4 py-2 text-xs font-medium uppercase tracking-[0.075em] text-brand-action-ink hover:bg-brand-action-hover"
                 >
                   Setuju &amp; Buka Ronde Baru
                 </button>
@@ -573,7 +625,7 @@ export default function Modul1MediaWorkspacePage() {
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => handleRespondChangeOrder(false)}
-                  className="rounded border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300"
+                  className="min-h-[44px] border border-input-border bg-canvas px-4 py-2 text-xs font-medium uppercase tracking-[0.075em] text-ink hover:bg-muted-surface"
                 >
                   Tolak
                 </button>
@@ -582,60 +634,72 @@ export default function Modul1MediaWorkspacePage() {
           </section>
         )}
 
-        {/* Banner Finalisasi & Auto-Release ZIP */}
+        {/* Finalization & Auto-Release ZIP Banner */}
         {snapshot && (snapshot.status === "APPROVED" || snapshot.status === "COMPLETED") && (
-          <section className="rounded-lg border border-emerald-700/60 bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+          <section
+            className={`border-b border-grid px-5 py-4 flex flex-wrap items-center justify-between gap-3 ${
+              snapshot.status === "COMPLETED" ? "bg-state-success-bg" : "bg-state-warn-bg"
+            }`}
+          >
             <div className="space-y-0.5">
-              <h3 className="text-sm font-semibold text-emerald-300">
+              <p
+                className={`font-mono text-xs font-medium uppercase tracking-[0.075em] ${
+                  snapshot.status === "COMPLETED"
+                    ? "text-state-success-ink"
+                    : "text-state-warn-ink"
+                }`}
+              >
                 {snapshot.status === "COMPLETED"
-                  ? "Pelunasan Terverifikasi (PAID) — Paket ZIP Clean Siap Diunduh"
-                  : "Versi Final Di-Approve — Menunggu Pelunasan Midtrans"}
-              </h3>
-              <p className="text-xs text-zinc-300">
-                Paket ZIP berisi seluruh {snapshot.versions.length} versi file asli tanpa watermark &amp; resolusi penuh.
+                  ? "■ LUNAS — PAKET ZIP BERSIH SIAP DIUNDUH"
+                  : "■ ZIP TERKUNCI — MENUNGGU PELUNASAN MIDTRANS"}
+              </p>
+              <p className="text-sm text-ink">
+                Paket arsip ZIP berisi seluruh {snapshot.versions.length} versi berkas asli tanpa
+                watermark pada resolusi penuh.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {!snapshot.finalInvoicePaid && (
                 <button
                   type="button"
                   disabled={busyAction !== null}
                   onClick={handleSimulatePayFinal}
-                  className="rounded bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                  className="min-h-[44px] bg-brand-action px-4 py-2 text-xs font-medium uppercase tracking-[0.075em] text-brand-action-ink hover:bg-brand-action-hover"
                 >
-                  Simulasi Bayar Pelunasan (PAID)
+                  Simulasi Pelunasan (PAID) →
                 </button>
               )}
               <button
                 type="button"
                 disabled={busyAction !== null}
                 onClick={handleDownloadZip}
-                className={`rounded px-3.5 py-1.5 text-xs font-semibold ${
+                className={`min-h-[44px] px-4 py-2 text-xs font-medium uppercase tracking-[0.075em] ${
                   snapshot.finalInvoicePaid
-                    ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-                    : "bg-zinc-800 text-zinc-300 border border-zinc-700"
+                    ? "bg-ink text-canvas hover:opacity-90"
+                    : "border border-input-border bg-canvas text-ink hover:bg-muted-surface"
                 }`}
               >
                 {snapshot.finalInvoicePaid
-                  ? "Download ZIP (Clean Full-Res)"
-                  : "Tes Download ZIP (Terkunci 403)"}
+                  ? "Download ZIP (Clean) ↓"
+                  : "Tes Download ZIP (Terkunci)"}
               </button>
             </div>
           </section>
         )}
 
-        {/* Workspace Review & Comparison */}
+        {/* Main 60/40 Workspace Split with single 1px seam */}
         {snapshot && (
-          <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            <div className="lg:col-span-2 space-y-3">
-              {/* Tab Versi v1, v2, v3 + Tombol Compare */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2">
+          <section className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-px bg-grid">
+            {/* Left 7/12 (~60%): Media Player & Version Switcher */}
+            <div className="lg:col-span-7 bg-canvas p-5 space-y-4 min-w-0">
+              {/* Version Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border border-grid bg-subtle px-3 py-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs text-zinc-400 mr-1">Versi:</span>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.075em] text-ink-muted mr-1">
+                    VERSI
+                  </span>
                   {snapshot.versions.length === 0 ? (
-                    <span className="text-xs font-mono text-zinc-500">
-                      Belum ada versi diunggah
-                    </span>
+                    <span className="font-mono text-xs text-ink-muted">BELUM ADA</span>
                   ) : (
                     snapshot.versions.map((v) => {
                       const isSelected = viewingVersion?.id === v.id;
@@ -647,14 +711,14 @@ export default function Modul1MediaWorkspacePage() {
                             setSelectedVersionId(v.id);
                             setCompareMode(false);
                           }}
-                          className={`rounded px-2.5 py-1 text-xs font-mono ${
+                          className={`min-h-[32px] px-2.5 py-1 font-mono text-xs transition-colors ${
                             isSelected
-                              ? "bg-amber-500 text-zinc-950 font-semibold"
-                              : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                              ? "border border-accent-electric bg-state-active-bg text-state-active-ink font-medium"
+                              : "border border-grid bg-canvas text-ink-muted hover:text-ink"
                           }`}
                         >
                           v{v.versionNumber}
-                          {v.id === snapshot.activeVersionId ? " (Aktif)" : ""}
+                          {v.id === snapshot.activeVersionId ? " · AKTIF" : ""}
                         </button>
                       );
                     })
@@ -666,13 +730,13 @@ export default function Modul1MediaWorkspacePage() {
                     <button
                       type="button"
                       onClick={() => setCompareMode((m) => !m)}
-                      className={`rounded px-3 py-1 text-xs font-medium ${
+                      className={`min-h-[34px] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.075em] transition-colors ${
                         compareMode
-                          ? "bg-amber-500 text-zinc-950"
-                          : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+                          ? "bg-brand-action text-brand-action-ink font-medium"
+                          : "border border-input-border bg-canvas text-ink hover:bg-muted-surface"
                       }`}
                     >
-                      {compareMode ? "Tutup Perbandingan" : "Bandingkan Versi"}
+                      {compareMode ? "Tutup Bandingkan" : "Bandingkan Versi"}
                     </button>
                   )}
 
@@ -683,18 +747,24 @@ export default function Modul1MediaWorkspacePage() {
                         type="button"
                         disabled={busyAction !== null}
                         onClick={() => setShowApproveModal(true)}
-                        className="rounded bg-emerald-500 px-3 py-1 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+                        className="min-h-[34px] bg-ink px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.075em] text-canvas hover:opacity-90"
                       >
-                        Approve Final
+                        Approve Final ✓
                       </button>
                     )}
                 </div>
               </div>
 
-              {/* Player / Comparison */}
+              {/* Player / Comparison / Empty Graph Paper State */}
               {!viewingVersion ? (
-                <div className="aspect-video w-full rounded-lg border border-zinc-800 bg-black flex items-center justify-center text-sm text-zinc-500">
-                  Pilih role EDITOR di kanan atas lalu unggah file asli untuk memulai.
+                <div className="aspect-video w-full border border-grid bg-graph-paper flex flex-col items-center justify-center p-6 text-center space-y-2">
+                  <span className="font-mono text-xs uppercase tracking-[0.075em] text-accent-ink">
+                    ■ MENUNGGU DRAF PERTAMA
+                  </span>
+                  <p className="text-sm text-ink-muted max-w-md">
+                    Pilih peran <strong>EDITOR</strong> di kanan atas, lalu unggah berkas asli untuk
+                    memulai pemrosesan <em>auto-watermark</em> dan peninjauan.
+                  </p>
                 </div>
               ) : compareMode && compareLeftVersion ? (
                 <VersionComparisonPlayer
@@ -725,50 +795,54 @@ export default function Modul1MediaWorkspacePage() {
               )}
 
               {viewingVersion && (
-                <div className="flex flex-wrap gap-4 text-xs font-mono text-zinc-400">
-                  <span>Preview (Watermarked): {formatBytes(viewingVersion.previewSizeBytes ?? 0)}</span>
+                <div className="flex flex-wrap gap-4 border-t border-grid pt-3 font-mono text-xs text-ink-muted">
+                  <span>
+                    PREVIEW (WATERMARKED): {formatBytes(viewingVersion.previewSizeBytes ?? 0)}
+                  </span>
                   {role !== "CLIENT" && viewingVersion.originalSizeBytes !== undefined && (
-                    <span>Original (Clean): {formatBytes(viewingVersion.originalSizeBytes)}</span>
+                    <span>
+                      ORIGINAL (CLEAN): {formatBytes(viewingVersion.originalSizeBytes)}
+                    </span>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Panel Komentar & Submit Revisi */}
-            <aside className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 flex flex-col space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold">
-                  Komentar {viewingVersion ? `v${viewingVersion.versionNumber}` : ""} (
+            {/* Right 5/12 (~40%): Review Ledger & Comment Composer */}
+            <aside className="lg:col-span-5 bg-subtle p-5 flex flex-col space-y-4 min-w-0">
+              <div className="flex items-center justify-between border-b border-grid pb-3">
+                <h2 className="text-base font-medium text-ink">
+                  Catatan Revisi {viewingVersion ? `v${viewingVersion.versionNumber}` : ""} (
                   {viewingComments.length})
                 </h2>
-                <span className="text-[11px] font-mono text-zinc-400">
-                  Ronde #{snapshot.currentRoundNumber}
+                <span className="font-mono text-xs uppercase tracking-[0.075em] text-ink-muted">
+                  RONDE #{snapshot.currentRoundNumber}
                 </span>
               </div>
 
               {viewingVersion && !isViewingActive && (
-                <p className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-400">
-                  Versi Arsip (Read-Only). Komentar baru hanya pada versi aktif.
-                </p>
+                <div className="border border-grid bg-muted-surface px-3 py-2 font-mono text-xs text-ink-muted">
+                  ■ ARSIP (READ-ONLY) — Komentar baru hanya pada versi aktif.
+                </div>
               )}
 
               {canAnnotate && (
                 <form
                   onSubmit={handleAddComment}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950/90 p-2.5 space-y-2"
+                  className="border border-input-border bg-canvas p-3 space-y-2.5"
                 >
-                  {/* Input area ala Frame.io: Pill timestamp otomatis (Single / Range dari seekbar) + Textarea */}
                   <div className="flex items-start gap-2">
                     {snapshot.category !== "IMAGE" && (
-                      <div className="shrink-0 pt-1">
+                      <div className="shrink-0 pt-0.5">
                         {pendingRange ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 font-mono text-[11px] text-amber-300">
-                            {formatTimecode(pendingRange.start)} - {formatTimecode(pendingRange.end)}
+                          <span className="inline-flex items-center gap-1 bg-state-active-bg border border-accent-electric px-2 py-0.5 font-mono text-[11px] text-state-active-ink">
+                            {formatTimecode(pendingRange.start)} -{" "}
+                            {formatTimecode(pendingRange.end)}
                             <button
                               type="button"
                               onClick={() => setPendingRange(null)}
                               title="Kembali ke single timestamp"
-                              className="ml-0.5 text-amber-200 hover:text-white"
+                              className="ml-0.5 hover:opacity-70"
                             >
                               ×
                             </button>
@@ -780,8 +854,8 @@ export default function Modul1MediaWorkspacePage() {
                               const now = Math.floor(currentSec);
                               setPendingRange({ start: now, end: now + 3 });
                             }}
-                            title="Klik atau geser jalur bawah seekbar untuk membuat rentang waktu"
-                            className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] text-amber-300 hover:bg-amber-500/25"
+                            title="Klik atau geser jalur bawah seekbar untuk rentang waktu"
+                            className="bg-state-active-bg px-2 py-0.5 font-mono text-[11px] text-state-active-ink hover:opacity-80"
                           >
                             {formatTimecode(currentSec)}
                           </button>
@@ -793,24 +867,23 @@ export default function Modul1MediaWorkspacePage() {
                       rows={2}
                       value={commentBody}
                       onChange={(e) => setCommentBody(e.target.value)}
-                      placeholder="Tinggalkan komentar..."
-                      className="w-full resize-none rounded border border-zinc-800 bg-zinc-900/70 p-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+                      placeholder="Tinggalkan catatan revisi..."
+                      className="w-full resize-none border border-grid bg-canvas p-2 text-sm text-ink placeholder:text-ink-muted focus:border-input-border focus:outline-none"
                     />
                   </div>
 
-                  {/* Toolbar Anotasi ala Frame.io: Shapes | Colors | Undo/Redo */}
+                  {/* Toolbar Anotasi: Shapes | Colors | Undo/Redo */}
                   {isDrawingActive && snapshot.category !== "AUDIO" && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-zinc-800 bg-zinc-900/90 px-2 py-1.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border border-grid bg-subtle px-2 py-1.5 text-xs">
                       <div className="flex items-center gap-1">
-                        {/* Arrow */}
                         <button
                           type="button"
                           onClick={() => setAnnotationTool("arrow")}
                           title="Panah"
-                          className={`rounded p-1 ${
+                          className={`p-1.5 ${
                             annotationTool === "arrow"
-                              ? "bg-amber-500 text-zinc-950"
-                              : "text-zinc-300 hover:bg-zinc-800"
+                              ? "bg-brand-action text-brand-action-ink"
+                              : "text-ink-muted hover:bg-muted-surface hover:text-ink"
                           }`}
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
@@ -818,60 +891,56 @@ export default function Modul1MediaWorkspacePage() {
                             <polyline points="9 5 19 5 19 15" />
                           </svg>
                         </button>
-                        {/* Line */}
                         <button
                           type="button"
                           onClick={() => setAnnotationTool("line")}
                           title="Garis"
-                          className={`rounded p-1 ${
+                          className={`p-1.5 ${
                             annotationTool === "line"
-                              ? "bg-amber-500 text-zinc-950"
-                              : "text-zinc-300 hover:bg-zinc-800"
+                              ? "bg-brand-action text-brand-action-ink"
+                              : "text-ink-muted hover:bg-muted-surface hover:text-ink"
                           }`}
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
                             <line x1="5" y1="19" x2="19" y2="5" />
                           </svg>
                         </button>
-                        {/* Rect */}
                         <button
                           type="button"
                           onClick={() => setAnnotationTool("rect")}
                           title="Kotak"
-                          className={`rounded p-1 ${
+                          className={`p-1.5 ${
                             annotationTool === "rect"
-                              ? "bg-amber-500 text-zinc-950"
-                              : "text-zinc-300 hover:bg-zinc-800"
+                              ? "bg-brand-action text-brand-action-ink"
+                              : "text-ink-muted hover:bg-muted-surface hover:text-ink"
                           }`}
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
-                            <rect x="4" y="4" width="16" height="16" rx="1" />
+                            <rect x="4" y="4" width="16" height="16" />
                           </svg>
                         </button>
-                        {/* Circle */}
                         <button
                           type="button"
                           onClick={() => setAnnotationTool("circle")}
                           title="Lingkaran"
-                          className={`rounded p-1 ${
+                          className={`p-1.5 ${
                             annotationTool === "circle"
-                              ? "bg-amber-500 text-zinc-950"
-                              : "text-zinc-300 hover:bg-zinc-800"
+                              ? "bg-brand-action text-brand-action-ink"
+                              : "text-ink-muted hover:bg-muted-surface hover:text-ink"
                           }`}
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
                             <circle cx="12" cy="12" r="8" />
                           </svg>
                         </button>
-                        {/* Freehand Pen */}
                         <button
                           type="button"
                           onClick={() => setAnnotationTool("freehand")}
                           title="Kuas Bebas"
-                          className={`rounded p-1 ${
+                          className={`p-1.5 ${
                             annotationTool === "freehand"
-                              ? "bg-amber-500 text-zinc-950"
-                              : "text-zinc-300 hover:bg-zinc-800"
+                              ? "bg-brand-action text-brand-action-ink"
+                              : "text-ink-muted hover:bg-muted-surface hover:text-ink"
                           }`}
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
@@ -881,32 +950,30 @@ export default function Modul1MediaWorkspacePage() {
                         </button>
                       </div>
 
-                      {/* Warna */}
-                      <div className="flex items-center gap-1.5 border-x border-zinc-800 px-2">
-                        {["#f472b6", "#eab308", "#22c55e", "#f97316"].map((hex) => (
+                      <div className="flex items-center gap-1.5 border-x border-grid px-2">
+                        {["#8A05FF", "#f472b6", "#eab308", "#22c55e"].map((hex) => (
                           <button
                             key={hex}
                             type="button"
                             onClick={() => setAnnotationColor(hex)}
                             aria-label={`Warna ${hex}`}
                             style={{ backgroundColor: hex }}
-                            className={`h-3.5 w-3.5 rounded-full transition-transform ${
+                            className={`h-3.5 w-3.5 transition-transform ${
                               annotationColor === hex
-                                ? "ring-2 ring-white ring-offset-1 ring-offset-zinc-900 scale-110"
+                                ? "ring-2 ring-ink ring-offset-1 ring-offset-canvas scale-110"
                                 : "opacity-80 hover:opacity-100"
                             }`}
                           />
                         ))}
                       </div>
 
-                      {/* Undo & Redo */}
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           disabled={pendingAnnotations.length === 0}
                           onClick={handleUndoAnnotation}
                           title="Undo"
-                          className="rounded p-1 text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                          className="p-1.5 text-ink-muted hover:bg-muted-surface hover:text-ink disabled:opacity-30"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
                             <path d="M9 14L4 9l5-5" />
@@ -918,7 +985,7 @@ export default function Modul1MediaWorkspacePage() {
                           disabled={redoStack.length === 0}
                           onClick={handleRedoAnnotation}
                           title="Redo"
-                          className="rounded p-1 text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                          className="p-1.5 text-ink-muted hover:bg-muted-surface hover:text-ink disabled:opacity-30"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
                             <path d="M15 14l5-5-5-5" />
@@ -929,17 +996,16 @@ export default function Modul1MediaWorkspacePage() {
                     </div>
                   )}
 
-                  {/* Bottom Bar ala Frame.io: Tombol "Draw an annotation" + Kirim */}
                   <div className="flex items-center justify-between gap-2 pt-0.5">
                     {snapshot.category !== "AUDIO" ? (
                       <button
                         type="button"
                         onClick={() => setIsDrawingActive((v) => !v)}
                         title="Draw an annotation"
-                        className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                        className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 font-mono text-xs uppercase tracking-[0.075em] transition-colors ${
                           isDrawingActive
-                            ? "bg-amber-500 text-zinc-950"
-                            : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                            ? "bg-state-active-bg border border-accent-electric text-state-active-ink"
+                            : "border border-input-border bg-canvas text-ink hover:bg-muted-surface"
                         }`}
                       >
                         <svg
@@ -956,8 +1022,8 @@ export default function Modul1MediaWorkspacePage() {
                           {pendingAnnotations.length > 0
                             ? `${pendingAnnotations.length} Anotasi`
                             : isDrawingActive
-                            ? "Selesai Gambar"
-                            : "Draw Annotation"}
+                            ? "Selesai"
+                            : "Draw"}
                         </span>
                       </button>
                     ) : (
@@ -967,7 +1033,7 @@ export default function Modul1MediaWorkspacePage() {
                     <button
                       type="submit"
                       disabled={!commentBody.trim() || busyAction !== null}
-                      className="rounded bg-amber-500 px-3.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
+                      className="min-h-[36px] bg-ink px-4 py-1 font-mono text-xs font-medium uppercase tracking-[0.075em] text-canvas hover:opacity-90 disabled:opacity-40"
                     >
                       Kirim
                     </button>
@@ -975,9 +1041,12 @@ export default function Modul1MediaWorkspacePage() {
                 </form>
               )}
 
-              <div className="flex-1 space-y-2 overflow-y-auto max-h-80 pr-1">
+              {/* Daftar Komentar (Ledger Rows) */}
+              <div className="flex-1 border border-grid bg-canvas divide-y divide-grid overflow-y-auto max-h-80">
                 {viewingComments.length === 0 ? (
-                  <p className="text-xs text-zinc-500">Belum ada komentar pada versi ini.</p>
+                  <p className="p-4 text-xs text-ink-muted">
+                    Belum ada catatan pada versi ini.
+                  </p>
                 ) : (
                   viewingComments.map((c, idx) => (
                     <button
@@ -992,10 +1061,10 @@ export default function Modul1MediaWorkspacePage() {
                           });
                         }
                       }}
-                      className="w-full text-left rounded border border-zinc-800 bg-zinc-950/70 p-2.5 hover:border-zinc-700"
+                      className="w-full text-left p-3 hover:bg-subtle transition-colors"
                     >
-                      <div className="flex items-center justify-between text-[11px] font-mono mb-1">
-                        <span className="text-amber-400">
+                      <div className="flex items-center justify-between font-mono text-[11px] mb-1">
+                        <span className="text-accent-ink font-medium">
                           #{idx + 1} · {c.authorRole}
                           {c.timestampSec !== null
                             ? c.endTimestampSec !== null && c.endTimestampSec > c.timestampSec
@@ -1003,14 +1072,14 @@ export default function Modul1MediaWorkspacePage() {
                               : ` @ ${formatTimecode(c.timestampSec)}`
                             : ""}
                           {c.annotations && c.annotations.length > 0
-                            ? ` [${c.annotations.length} anotasi]`
+                            ? ` [${c.annotations.length} ANOTASI]`
                             : c.posX !== null
                             ? ` (${c.posX}%, ${c.posY}%)`
                             : ""}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="text-zinc-500">
-                            {c.locked ? "Terkunci" : "Draft (Belum Terkirim)"}
+                          <span className="text-ink-muted uppercase">
+                            {c.locked ? "■ TERKUNCI" : "□ DRAFT"}
                           </span>
                           {!c.locked && role === "CLIENT" && snapshot.status === "IN_REVIEW" && (
                             <span
@@ -1026,14 +1095,14 @@ export default function Modul1MediaWorkspacePage() {
                                   void handleDeleteComment(c.id);
                                 }
                               }}
-                              className="text-red-400 hover:text-red-300 hover:underline cursor-pointer"
+                              className="text-state-error-ink hover:underline cursor-pointer"
                             >
-                              Hapus
+                              HAPUS
                             </span>
                           )}
                         </div>
                       </div>
-                      <p className="text-sm text-zinc-200">{c.body}</p>
+                      <p className="text-sm text-ink">{c.body}</p>
                     </button>
                   ))
                 )}
@@ -1047,9 +1116,9 @@ export default function Modul1MediaWorkspacePage() {
                     type="button"
                     disabled={busyAction !== null || draftCommentsCount === 0}
                     onClick={handleSubmitRevision}
-                    className="w-full rounded bg-amber-500 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
+                    className="min-h-[44px] w-full bg-brand-action py-2.5 font-mono text-xs font-medium uppercase tracking-[0.075em] text-brand-action-ink hover:bg-brand-action-hover disabled:opacity-40 transition-colors"
                   >
-                    Submit Revisi ({draftCommentsCount} catatan) — Kunci &amp; Potong Kuota
+                    Submit Revisi ({draftCommentsCount} Catatan) — Potong Kuota →
                   </button>
                 )}
             </aside>
@@ -1057,30 +1126,37 @@ export default function Modul1MediaWorkspacePage() {
         )}
       </div>
 
-      {/* Modal Konfirmasi Approve Final */}
+      {/* Modal Konfirmasi Approve Final (Rectangular Dialog over scrim) */}
       {showApproveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4">
-          <div className="w-full max-w-md rounded-lg border border-zinc-800 bg-zinc-900 p-5 space-y-4">
-            <h3 className="text-base font-semibold text-zinc-100">
-              Konfirmasi Approve Final
-            </h3>
-            <p className="text-sm text-zinc-300">
-              Anda akan menyetujui versi ini sebagai hasil akhir. Sistem akan mengemas seluruh versi
-              asli tanpa watermark menjadi paket ZIP dan menutup sesi revisi.
-            </p>
-            {draftCommentsCount > 0 && (
-              <div className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
-                Perhatian: Anda memiliki <strong>{draftCommentsCount} catatan draft</strong> yang belum
-                disubmit. Jika Anda langsung Approve, catatan draft tersebut akan dihapus dan tidak
-                diproses sebagai revisi.
-              </div>
-            )}
-            <div className="flex justify-end gap-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md border border-input-border bg-canvas text-ink"
+          >
+            <div className="border-b border-grid bg-subtle px-5 py-3.5">
+              <h3 className="font-mono text-xs font-medium uppercase tracking-[0.075em] text-ink">
+                ■ KONFIRMASI APPROVE FINAL
+              </h3>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-ink-muted">
+                Anda akan menyetujui versi ini sebagai hasil akhir. Sistem akan mengemas seluruh
+                versi asli tanpa watermark menjadi arsip ZIP dan menutup sesi revisi.
+              </p>
+              {draftCommentsCount > 0 && (
+                <div className="border border-grid bg-state-warn-bg p-3 text-xs text-state-warn-ink">
+                  ■ Perhatian: Anda memiliki <strong>{draftCommentsCount} catatan draft</strong>{" "}
+                  yang belum disubmit. Catatan draft tersebut akan dihapus dan tidak diproses.
+                </div>
+              )}
+            </div>
+            <div className="border-t border-grid bg-subtle px-5 py-3 flex justify-end gap-2">
               <button
                 type="button"
                 disabled={busyAction !== null}
                 onClick={() => setShowApproveModal(false)}
-                className="rounded border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="min-h-[44px] border border-input-border bg-canvas px-4 py-2 font-mono text-xs uppercase tracking-[0.075em] text-ink hover:bg-muted-surface"
               >
                 Batal
               </button>
@@ -1088,9 +1164,9 @@ export default function Modul1MediaWorkspacePage() {
                 type="button"
                 disabled={busyAction !== null}
                 onClick={() => void handleApprove()}
-                className="rounded bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40"
+                className="min-h-[44px] bg-brand-action px-4 py-2 font-mono text-xs font-medium uppercase tracking-[0.075em] text-brand-action-ink hover:bg-brand-action-hover disabled:opacity-40"
               >
-                {busyAction === "approve" ? "Memproses ZIP..." : "Ya, Approve Final"}
+                {busyAction === "approve" ? "Memproses ZIP..." : "Ya, Approve Final →"}
               </button>
             </div>
           </div>
@@ -1099,4 +1175,3 @@ export default function Modul1MediaWorkspacePage() {
     </main>
   );
 }
-
