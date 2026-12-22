@@ -28,6 +28,8 @@ export type AssetVersion = {
   previewKey: string | null;
   originalSizeBytes: number;
   previewSizeBytes: number | null;
+  originalSha256: string | null;
+  watermarkLabel: string | null;
   status: VersionStatus;
   createdAt: string;
 };
@@ -42,6 +44,8 @@ export type SafeAssetVersionView = {
   previewUrl: string | null;
   previewSizeBytes: number | null;
   originalSizeBytes?: number; // Shown only to EDITOR/PM
+  originalSha256: string | null;
+  watermarkLabel: string | null;
   status: VersionStatus;
   createdAt: string;
 };
@@ -83,6 +87,7 @@ export type RevisionRound = {
 export type ContractState = {
   id: string;
   title: string;
+  clientName: string;
   category: AssetCategory;
   status: ContractStatus;
   remainingQuota: number;
@@ -91,6 +96,8 @@ export type ContractState = {
   changeOrderAmount: number;
   finalInvoicePaid: boolean;
   zipArchiveKey: string | null;
+  zipArchiveSha256: string | null;
+  integrityVerifiedAt: string | null;
   activeVersionId: string | null;
   versions: AssetVersion[];
   rounds: RevisionRound[];
@@ -100,6 +107,7 @@ export type ContractState = {
 export type ContractSnapshot = {
   id: string;
   title: string;
+  clientName: string;
   category: AssetCategory;
   status: ContractStatus;
   remainingQuota: number;
@@ -108,6 +116,8 @@ export type ContractSnapshot = {
   changeOrderAmount: number;
   finalInvoicePaid: boolean;
   zipReady: boolean;
+  zipArchiveSha256: string | null;
+  integrityVerifiedAt: string | null;
   activeVersionId: string | null;
   versions: SafeAssetVersionView[];
   rounds: RevisionRound[];

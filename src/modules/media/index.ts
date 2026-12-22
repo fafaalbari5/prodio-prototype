@@ -44,6 +44,8 @@ async function sanitizeVersionForRole(
     previewUrl,
     previewSizeBytes: v.previewSizeBytes,
     ...(role !== "CLIENT" ? { originalSizeBytes: v.originalSizeBytes } : {}),
+    originalSha256: v.originalSha256 ?? null,
+    watermarkLabel: v.watermarkLabel ?? null,
     status: v.status,
     createdAt: v.createdAt,
   };
@@ -82,6 +84,7 @@ export async function getContractSnapshot(
   return {
     id: contract.id,
     title: contract.title,
+    clientName: contract.clientName ?? "PT Klien Kreatif",
     category: contract.category,
     status: contract.status,
     remainingQuota: contract.remainingQuota,
@@ -90,6 +93,8 @@ export async function getContractSnapshot(
     changeOrderAmount: contract.changeOrderAmount,
     finalInvoicePaid: contract.finalInvoicePaid,
     zipReady: Boolean(contract.zipArchiveKey),
+    zipArchiveSha256: contract.zipArchiveSha256 ?? null,
+    integrityVerifiedAt: contract.integrityVerifiedAt ?? null,
     activeVersionId: contract.activeVersionId,
     versions,
     rounds: contract.rounds,
@@ -132,6 +137,8 @@ export async function requestOriginalUpload(params: {
       previewKey: null,
       originalSizeBytes: params.fileSizeBytes,
       previewSizeBytes: null,
+      originalSha256: null,
+      watermarkLabel: null,
       status: "UPLOADING",
       createdAt: new Date().toISOString(),
     });
@@ -166,6 +173,7 @@ export async function confirmAndWatermarkVersion(params: {
   try {
     const wm = await runAutoWatermarkPipeline({
       contractId: params.contractId,
+      clientName: contract.clientName ?? "PT Klien Kreatif",
       versionNumber: target.versionNumber,
       originalKey: target.originalKey,
       category: contract.category,
@@ -177,6 +185,8 @@ export async function confirmAndWatermarkVersion(params: {
           item.previewKey = wm.previewKey;
           item.originalSizeBytes = wm.originalSizeBytes;
           item.previewSizeBytes = wm.previewSizeBytes;
+          item.originalSha256 = wm.originalSha256;
+          item.watermarkLabel = wm.watermarkLabel;
           item.status = "IN_REVIEW";
         } else if (item.status === "IN_REVIEW") {
           item.status = "ARCHIVED";
@@ -386,8 +396,8 @@ export async function approveFinalVersion(params: {
     throw new Error("Approve hanya dapat dilakukan saat status IN_REVIEW.");
   }
 
-  // Kemas semua versi asli (v1..vN) tanpa watermark menjadi 1 file ZIP di R2
-  const { zipKey } = await bundleCleanVersionsToZip({
+  // Kemas semua versi asli (v1..vN) tanpa watermark menjadi 1 file ZIP di R2 + verifikasi SHA-256
+  const { zipKey, zipSha256, verifiedAt } = await bundleCleanVersionsToZip({
     contractId: params.contractId,
     versions: contract.versions,
   });
@@ -402,7 +412,7 @@ export async function approveFinalVersion(params: {
     .filter((c) => !c.locked && Boolean(c.voiceNoteKey))
     .map((c) => c.voiceNoteKey!);
 
-  // 3. Simpan status APPROVED & zipArchiveKey serta buang komentar draft yang tidak disubmit
+  // 3. Simpan status APPROVED, zipArchiveKey, zipArchiveSha256 & buang komentar draft yang tidak disubmit
   await updateContract(params.contractId, (c) => {
     for (const v of c.versions) {
       if (v.id === c.activeVersionId) {
@@ -411,6 +421,8 @@ export async function approveFinalVersion(params: {
     }
     c.comments = c.comments.filter((cmt) => cmt.locked);
     c.zipArchiveKey = zipKey;
+    c.zipArchiveSha256 = zipSha256;
+    c.integrityVerifiedAt = verifiedAt;
     c.status = c.finalInvoicePaid ? "COMPLETED" : "APPROVED";
   });
 
