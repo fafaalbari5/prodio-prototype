@@ -54,6 +54,19 @@ export default function Modul1MediaWorkspacePage() {
   // Feedback / Busy
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [showApproveModal, setShowApproveModal] = useState(false);
+  const [copiedHashKey, setCopiedHashKey] = useState<string | null>(null);
+
+  const handleCopySha256 = async (key: string, hash: string) => {
+    try {
+      await navigator.clipboard.writeText(hash);
+      setCopiedHashKey(key);
+      setTimeout(() => {
+        setCopiedHashKey((prev) => (prev === key ? null : prev));
+      }, 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
   const [banner, setBanner] = useState<{ type: "info" | "error"; text: string } | null>(null);
 
   const apiCall = useCallback(
@@ -655,8 +668,26 @@ export default function Modul1MediaWorkspacePage() {
               </p>
               <p className="text-sm text-ink">
                 Paket arsip ZIP berisi seluruh {snapshot.versions.length} versi berkas asli tanpa
-                watermark pada resolusi penuh.
+                watermark pada resolusi penuh beserta manifes <code>CHECKSUMS.sha256</code>.
               </p>
+              {snapshot.zipArchiveSha256 && (
+                <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] text-ink-muted">
+                  <span className="text-state-success-ink font-medium">
+                    ■ SHA-256 VERIFIED
+                  </span>
+                  <span>
+                    ZIP: {snapshot.zipArchiveSha256.slice(0, 16)}…
+                    {snapshot.zipArchiveSha256.slice(-8)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopySha256("zip", snapshot.zipArchiveSha256!)}
+                    className="border border-input-border bg-canvas px-2 py-0.5 text-[10px] uppercase tracking-[0.075em] text-ink hover:bg-subtle"
+                  >
+                    {copiedHashKey === "zip" ? "TERSALIN ✓" : "COPY SHA-256"}
+                  </button>
+                </div>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {!snapshot.finalInvoicePaid && (
@@ -795,14 +826,58 @@ export default function Modul1MediaWorkspacePage() {
               )}
 
               {viewingVersion && (
-                <div className="flex flex-wrap gap-4 border-t border-grid pt-3 font-mono text-xs text-ink-muted">
-                  <span>
-                    PREVIEW (WATERMARKED): {formatBytes(viewingVersion.previewSizeBytes ?? 0)}
-                  </span>
-                  {role !== "CLIENT" && viewingVersion.originalSizeBytes !== undefined && (
-                    <span>
-                      ORIGINAL (CLEAN): {formatBytes(viewingVersion.originalSizeBytes)}
-                    </span>
+                <div className="border border-grid bg-subtle divide-y divide-grid font-mono text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-ink-muted">
+                    <div className="flex flex-wrap gap-4">
+                      <span>
+                        PREVIEW (WATERMARKED): {formatBytes(viewingVersion.previewSizeBytes ?? 0)}
+                      </span>
+                      {role !== "CLIENT" && viewingVersion.originalSizeBytes !== undefined && (
+                        <span>
+                          ORIGINAL (CLEAN): {formatBytes(viewingVersion.originalSizeBytes)}
+                        </span>
+                      )}
+                    </div>
+                    {viewingVersion.originalSha256 && (
+                      <span className="text-state-success-ink text-[11px] uppercase tracking-[0.075em]">
+                        ■ SHA-256 RECORDED
+                      </span>
+                    )}
+                  </div>
+
+                  {viewingVersion.watermarkLabel && (
+                    <div className="px-3 py-2 flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="uppercase tracking-[0.075em] text-ink-muted">
+                        DYNAMIC WATERMARK:
+                      </span>
+                      <span className="text-ink break-all">{viewingVersion.watermarkLabel}</span>
+                    </div>
+                  )}
+
+                  {viewingVersion.originalSha256 && (
+                    <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="uppercase tracking-[0.075em] text-ink-muted">
+                          MASTER SHA-256:
+                        </span>
+                        <code
+                          title={viewingVersion.originalSha256}
+                          className="text-accent-ink break-all"
+                        >
+                          {viewingVersion.originalSha256.slice(0, 20)}…
+                          {viewingVersion.originalSha256.slice(-12)}
+                        </code>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopySha256(viewingVersion.id, viewingVersion.originalSha256!)
+                        }
+                        className="border border-input-border bg-canvas px-2 py-0.5 text-[10px] uppercase tracking-[0.075em] text-ink hover:bg-muted-surface shrink-0"
+                      >
+                        {copiedHashKey === viewingVersion.id ? "TERSALIN ✓" : "COPY HASH"}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}

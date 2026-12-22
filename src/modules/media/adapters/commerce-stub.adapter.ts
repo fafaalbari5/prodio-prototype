@@ -9,6 +9,7 @@ function createDefaultContract(contractId: string, category: AssetCategory = "IM
   return {
     id: contractId,
     title: "Proyek Produksi Kreatif (Modul 1)",
+    clientName: "PT Klien Kreatif",
     category,
     status: "IN_PRODUCTION",
     remainingQuota: 3,
@@ -17,6 +18,8 @@ function createDefaultContract(contractId: string, category: AssetCategory = "IM
     changeOrderAmount: 500_000,
     finalInvoicePaid: false,
     zipArchiveKey: null,
+    zipArchiveSha256: null,
+    integrityVerifiedAt: null,
     activeVersionId: null,
     versions: [],
     rounds: [{ roundNumber: 1, status: "OPEN", isPaidAddOn: false, submittedAt: null }],
